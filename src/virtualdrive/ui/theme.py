@@ -36,7 +36,9 @@ def apply_theme(app, dark):
         QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox {{ min-height: 22px; }}
         QTableView {{ gridline-color: {line}; }}
         QListWidget#navigation {{ border: 0; background: {panel}; }}
-        QListWidget#navigation::item {{ padding: 9px 12px; }}
+        QListWidget#navigation::item {{ padding: 0 12px; }}
+        QHeaderView::section {{ padding: 5px 8px; border: 0; border-bottom: 1px solid {line}; border-right: 1px solid {line}; }}
+        QTableView::item {{ padding: 2px 6px; }}
         QFrame#hmi {{ background: #cbd1d6; border: 1px solid #a5aeb5; border-radius: 5px; }}
         QLabel#hmiHeader {{ color: white; background: #47545e; padding: 6px; font-weight: bold; }}
         QLabel#hmiDisplay {{ color: #bce6cb; background: #253238; padding: 12px;

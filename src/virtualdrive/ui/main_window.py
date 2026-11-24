@@ -60,10 +60,15 @@ class MainWindow(QMainWindow):
                 self.t("Communication","Comunicação"),self.t("Diagnostics","Diagnóstico"),
                 self.t("Settings","Preferências")]
         self.navigation.addItems(titles)
+        self.navigation.setSpacing(2)
+        self.navigation.setUniformItemSizes(True)
+        for i in range(self.navigation.count()):
+            self.navigation.item(i).setSizeHint(QSize(150, 36))
         h.addWidget(self.navigation)
         body=QWidget()
         v=QVBoxLayout(body)
-        v.setContentsMargins(14,10,14,8)
+        v.setContentsMargins(16,12,16,10)
+        v.setSpacing(10)
         self.title=QLabel()
         self.title.setStyleSheet("font-size: 21px; font-weight: 600;")
         v.addWidget(self.title)

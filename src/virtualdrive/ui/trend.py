@@ -52,7 +52,7 @@ class Trend(QWidget):
             p.setPen(fg)
             if self.visible[0] or self.visible[1]:
                 p.drawText(QRectF(0, y-9, 38, 18), Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
-                           f"{low+(high-low)*i/4:.0f}")
+                           f"{low+(high-low)*i/4:.4g}")
             if self.visible[2]:
                 p.drawText(QRectF(r.right()+4, y-9, 36, 18), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
                            f"{amps*i/4:.1f}")

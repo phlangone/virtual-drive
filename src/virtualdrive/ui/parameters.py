@@ -20,6 +20,8 @@ class Parameters(QWidget):
         self.defs = sorted(CATALOG, key=lambda d:d.address)
         self.visible = []
         v = QVBoxLayout(self)
+        v.setContentsMargins(0,0,0,0)
+        v.setSpacing(10)
         row = QHBoxLayout()
         self.search = QLineEdit()
         self.search.setPlaceholderText(self.t("Search number or description","Buscar número ou descrição"))
@@ -44,11 +46,17 @@ class Parameters(QWidget):
         self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.table.setAlternatingRowColors(True)
         self.table.verticalHeader().hide()
-        self.table.verticalHeader().setDefaultSectionSize(25)
+        self.table.verticalHeader().setDefaultSectionSize(29)
+        self.table.setShowGrid(False)
+        self.table.setWordWrap(False)
         h=self.table.horizontalHeader()
-        h.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+        h.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
+        h.setMinimumSectionSize(58)
+        h.setDefaultAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        for column,width in ((0,100),(1,340),(2,240),(3,80),(4,155),(5,85)):
+            self.table.setColumnWidth(column,width)
+        # Only description absorbs extra space; values/units/raw words remain compact.
         h.setSectionResizeMode(1,QHeaderView.ResizeMode.Stretch)
-        h.setSectionResizeMode(2,QHeaderView.ResizeMode.Stretch)
         v.addWidget(self.table,1)
         self.details = QLabel()
         self.details.setWordWrap(True)
@@ -76,7 +84,10 @@ class Parameters(QWidget):
         self.table.setRowCount(len(self.visible))
         for i,d in enumerate(self.visible):
             for j,s in enumerate((d.name,self.name(d),"",d.unit,"",d.access.value)):
-                self.table.setItem(i,j,QTableWidgetItem(s))
+                item = QTableWidgetItem(s)
+                if j in (0, 3, 5):
+                    item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+                self.table.setItem(i,j,item)
         self.update_values(self.values,self.stopped)
         if self.visible:
             row=next((i for i,d in enumerate(self.visible) if current and d.address==current.address),0)

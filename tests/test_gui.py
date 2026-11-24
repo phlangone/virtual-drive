@@ -47,6 +47,11 @@ def test_window_navigation_and_controls(app,tmp_path):
         window.update_snapshot(Session().snapshot())
         app.processEvents()
         assert window.navigation.count()==5
+        # Regression: navigation rows must not overlap, and the bench fills the viewport.
+        first=window.navigation.visualItemRect(window.navigation.item(0))
+        second=window.navigation.visualItemRect(window.navigation.item(1))
+        assert first.height()>=32 and second.top()>first.bottom()
+        assert window.workspace.bench_split.width() >= window.workspace.bench_scroll.viewport().width()-4
         assert window.navigation.item(0).text()=="Bancada"
         assert window.workspace.start.isEnabled()
         window.workspace.start.click()
@@ -55,6 +60,7 @@ def test_window_navigation_and_controls(app,tmp_path):
         assert fake.calls[-1]==("di",1,True)
         window.parameters.search.setText("P0100")
         assert window.parameters.table.rowCount()==1
+        assert window.parameters.table.columnWidth(2)==240
         assert window.parameters.edit.isEnabled()
         window.parameters.search.setText("P0682")
         assert not window.parameters.edit.isEnabled()
