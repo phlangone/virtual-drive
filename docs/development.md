@@ -1,8 +1,8 @@
 # Development guide
 
-**Milestone:** 01 — Parameter infrastructure
+**Milestone:** 02 — Headless behavioral model
 
-This is a source-code foundation, not yet a working drive or Modbus server.
+The headless drive responds to parameter commands and explicit simulation ticks. Real Modbus transport and the desktop UI are not implemented yet.
 
 ## Local setup
 
@@ -24,30 +24,45 @@ No GUI or communication dependencies are needed at this stage.
 | `core/store.py` | Sparse register storage, permissions and atomic writes |
 | `devices/cfw500/catalog.py` | Representative catalog, bilingual labels, source references |
 | `devices/cfw500/presets.py` | Factory and network-ready profiles |
-| `tests/test_parameters.py` | Unit tests of the infrastructure |
+| `devices/cfw500/drive.py` | State, source routing, ramps, watchdog and telemetry publication |
+| `devices/cfw500/motor.py` | Scalar V/f motor approximation |
+| `devices/cfw500/io.py` | Logical terminals and analog conditioning |
+| `tests/test_parameters.py` | Parameter infrastructure tests |
+| `tests/test_drive.py` | Headless behavioral acceptance tests |
 
-The catalog is the implementation source of truth. The specification remains the design baseline. Register defaults for telemetry are initial placeholders, not simulated output.
+The catalog is the implementation source of truth. The specification remains the design baseline. Register defaults are initial placeholders; DriveModel publishes actual simulated values on every tick.
 
-## Interactive example
+## Headless demo
+
+```powershell
+.\.venv\Scripts\python.exe examples/headless_demo.py
+```
+
+The demo writes the RTU control and speed reference, advances the virtual clock at 20 ms intervals, prints telemetry and stops by ramp. It does not open a serial port.
 
 ```python
 from virtualdrive.core.parameters import Source
-from virtualdrive.devices.cfw500.presets import Preset, new_store
+from virtualdrive.devices.cfw500.drive import DriveModel
+from virtualdrive.devices.cfw500.presets import Preset
 
-store = new_store(Preset.RTU_READY)
-store.write_raw(682, [0x0017, 4096], source=Source.RTU, stopped=True)
-print(store.read_raw(682, 2))  # [23, 4096]
+drive = DriveModel(Preset.RTU_READY)
+drive.write_raw(682, [0x0017, 4096], source=Source.RTU)
+for _ in range(250):
+    drive.tick(0.02)
+print(drive.store.read_raw(681))  # expected [4096]
 ```
-
-This only stores the command and reference. The next milestone implements the drive response.
 
 ## Verification notes
 
 - P0314: RTU manual p. 15 gives 0.0–999.0 s, default zero, configuration-only. Raw resolution is 0.1 s.
 - P0404: programming manual p. 0-15 gives code 5 for 0.75 kW. Motor data are representative.
-- P0001, P0002 and P0806 remain excluded from the live catalog pending verification. Requests for them return an unmapped-address error.
+- P0001/P0002 now use the fixed factory display scale (600 at P0403 Hz, one decimal; P0208–P0210 are not editable). See programming manual 5-5 and 19-1.
+- P0806 uses the programming manual range 0.0–65.5 and a provisional resolution of 0.1 s. The Ethernet manual differs in range notation; confirm on hardware.
 - Ethernet IP, gateway and link-rate parameters are metadata only; no OS network modification.
-- P0849 stores the request but does not yet trigger Ethernet lifecycle behavior.
-- No motion, physical I/O, watchdog, fault behavior, Modbus transport or GUI is implemented in milestone 01. Cross-parameter constraints and model validity belong to the next milestone.
+- P0849 clears virtual TCP communication state and commands on a tick; real interface restart is deferred to the transport adapter.
+- Source routing, ramps, I/O, fault latching and watchdog logic are implemented in the headless model. Only an explicit valid-telegram notification arms/refreshes the watchdog; adapters will provide it.
+- RTU/TCP exclusivity is enforced by DriveModel; use its write methods rather than writing directly to its internal store.
+- Remaining simplifications: quick stop uses the normal deceleration ramp, no separate shaft coast model, supply voltage changes DC-link telemetry but does not generate automatic protection events, fixed 4-pole model, and AO current/power scales use representative motor ratings as proxies for P0295/P0296. No automatic electrical protection curves.
+- Test execution for milestone 02 is pending confirmation.
 
 [Project overview](../README.md) · [Parameter specification](parameter-specification.md)
