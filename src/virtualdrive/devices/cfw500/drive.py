@@ -188,8 +188,11 @@ class DriveModel:
                 self.hmi_forward = direction_select == 2
             self._direction_selection = direction_select
         # Positive/negative network reference combines with the direction bit.
-        ref = {0: self._v(121), 1: self.io.ai_percent/100*self._v(134)
-               if self._i(231) == 0 else 0.0,
+        # Factory analog dead zone inactive (P0230 = 0): 0% maps to minimum.
+        ai = self.io.ai_percent / 100
+        minimum, maximum = self._v(133), self._v(134)
+        ai_ref = copysign(minimum + abs(ai)*(maximum-minimum), ai)
+        ref = {0: self._v(121), 1: ai_ref if self._i(231) == 0 else 0.0,
                9: self._ref(Source.RTU, ratings.frequency),
                11: self._ref(Source.TCP, ratings.frequency)}[ref_select]
         forward = {0: True, 1: False, 2: self.hmi_forward, 3: self.hmi_forward,
