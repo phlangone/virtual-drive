@@ -1,0 +1,104 @@
+"""Offscreen Qt smoke tests: all pages, both themes and languages."""
+import os
+import time
+
+import pytest
+
+if os.environ.get("VIRTUALDRIVE_TEST_GUI") == "1":
+    import PySide6
+else:
+    pytest.importorskip("PySide6")
+os.environ.setdefault("QT_QPA_PLATFORM","offscreen")
+from PySide6.QtCore import QSettings, QObject, Signal
+from PySide6.QtWidgets import QApplication
+
+from virtualdrive.controller import Session
+from virtualdrive.ui.main_window import MainWindow
+from virtualdrive.ui.worker import Worker
+
+
+class FakeWorker(QObject):
+    snapshot=Signal(object)
+    error=Signal(str)
+    closed=Signal()
+
+    def __init__(self):
+        super().__init__()
+        self.calls=[]
+
+    def submit(self,*args):
+        self.calls.append(args)
+
+    def shutdown(self):
+        self.closed.emit()
+
+
+@pytest.fixture(scope="module")
+def app():
+    return QApplication.instance() or QApplication([])
+
+
+def test_window_navigation_and_controls(app,tmp_path):
+    settings=QSettings(str(tmp_path/"gui.ini"),QSettings.Format.IniFormat)
+    fake=FakeWorker()
+    window=MainWindow(settings=settings,worker=fake)
+    try:
+        window.show()
+        window.update_snapshot(Session().snapshot())
+        app.processEvents()
+        assert window.navigation.count()==5
+        assert window.navigation.item(0).text()=="Bancada"
+        assert window.workspace.start.isEnabled()
+        window.workspace.start.click()
+        assert fake.calls[-1]==("hmi","run",True)
+        window.workspace.di[0].click()
+        assert fake.calls[-1]==("di",1,True)
+        window.parameters.search.setText("P0100")
+        assert window.parameters.table.rowCount()==1
+        assert window.parameters.edit.isEnabled()
+        window.parameters.search.setText("P0682")
+        assert not window.parameters.edit.isEnabled()
+        for index in range(5):
+            window.navigation.setCurrentRow(index)
+            app.processEvents()
+            assert window.pages.currentIndex()==index
+        window.theme.setCurrentIndex(1)
+        assert window.dark and settings.value("ui/theme")=="dark"
+        window.language.setCurrentIndex(1)
+        app.processEvents()
+        assert window.navigation.item(0).text()=="Workspace"
+        assert settings.value("ui/language")=="en"
+        window.navigation.setCurrentRow(0)
+        app.processEvents()
+        assert not window.workspace.trend.grab().isNull()
+        window.theme.setCurrentIndex(0)
+        window.language.setCurrentIndex(0)
+        app.processEvents()
+        assert window.navigation.item(0).text()=="Bancada"
+    finally:
+        window.close()
+        app.processEvents()
+
+
+def test_real_worker_snapshots_and_shutdown(app):
+    worker=Worker()
+    snapshots=[]
+    errors=[]
+    closed=[]
+    worker.snapshot.connect(snapshots.append)
+    worker.error.connect(errors.append)
+    worker.closed.connect(lambda:closed.append(True))
+    def until(condition):
+        deadline=time.monotonic()+5
+        while not condition() and time.monotonic()<deadline:
+            app.processEvents()
+            time.sleep(0.01)
+        assert condition()
+    try:
+        until(lambda:bool(snapshots))
+        worker.submit("hmi","run",True)
+        until(lambda:any(s.frequency>0 for s in snapshots))
+        assert not errors
+    finally:
+        worker.shutdown()
+        until(lambda:bool(closed))
