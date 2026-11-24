@@ -3,7 +3,7 @@
 Educational desktop emulator inspired by the WEG CFW500 frequency inverter. It exposes a functional subset of the drive's parameters over real Modbus RTU or TCP connections so students can develop and test embedded firmware, PLC logic and supervisory applications without a physical drive.
 
 > [!NOTE]
-> **Development status:** Design stage. No executable or protocol implementation has been released.
+> **Development status:** Milestone 01: parameter infrastructure added. No executable or protocol implementation has been released.
 
 ## Planned capabilities
 
@@ -21,6 +21,7 @@ Educational desktop emulator inspired by the WEG CFW500 frequency inverter. It e
 | [Parameter specification](docs/parameter-specification.md) | Register map, defaults, access rules and scaling |
 | [Behavioral model](docs/behavioral-model.md) | Motor equations, drive states, I/O and faults |
 | [Software architecture](docs/architecture.md) | Components, concurrency, testing and packaging |
+| [Development guide](docs/development.md) | Local setup, tests and current implementation status |
 
 ## License
 [MIT](LICENSE). Third-party dependencies retain their respective licenses.
