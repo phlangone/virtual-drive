@@ -1,9 +1,13 @@
-# Product scope — v1.0 design baseline
+# Product scope
+
+**Target release:** v1.0 · **Status:** Design baseline
 
 ## Objective
+
 Provide an easy-to-download educational slave/server emulator for the CFW500, prioritizing network integration rather than electrical fidelity. A representative drive and I/O configuration is sufficient; no commercial part number or exact plug-in hardware is required.
 
 ## Required capabilities
+
 - Modbus RTU over host serial port and USB–RS485 adapter; Modbus TCP over host IP network. Only one transport active at a time. No custom protocol stack.
 - Read/write supported parameters at documented zero-based holding-register addresses; enforce access rules, ranges, scaling and source selection.
 - Start/stop, general enable, direction, JOG, first/second ramp, limits, local/remote, fault reset; quick stop subject to supported V/f semantics.
@@ -16,13 +20,43 @@ Provide an easy-to-download educational slave/server emulator for the CFW500, pr
 - Automated tests and ESP32 integration examples. MIT project license; dependency license compliance required.
 
 ## Network policy
-TCP listens on a user-selected existing host address, default loopback; LAN access explicitly selected. Default port 502, configurable alternative. Up to four clients. Never change host IP, DHCP, gateway, routing, firewall or NIC settings. Virtual Ethernet configuration is metadata where retained, not a second network interface. No Internet exposure by default.
+
+| Setting | Requirement |
+| --- | --- |
+| Default bind address | Loopback; LAN access explicitly selected |
+| TCP port | 502 by default; configurable alternative |
+| Concurrent TCP clients | Up to four |
+| Virtual Ethernet settings | Metadata where retained; not a second interface |
+| Internet exposure | Disabled by default |
+
+> [!IMPORTANT]
+> Never change host IP, DHCP, gateway, routing, firewall or NIC settings.
 
 ## Exclusions
+
 PROFIBUS, PROFINET, EtherNet/IP, SoftPLC, PID, vector control, PWM, electrical switching, safety functions, detailed motor physics, web server, Wokwi integration and FPGA HIL are not v1 requirements.
 
 ## Acceptance
-A physical ESP32 master can read, command and monitor the virtual drive over RS485; equivalent TCP client workflow uses the Ethernet command registers. Invalid writes return exceptions; source selections and I/O change actual behavior; communication interruption triggers configured watchdog; portable build runs on a clean Windows machine. Physical drive comparison is desirable, not claimed complete.
+
+- [ ] A physical ESP32 master can read, command and monitor the drive over RS485.
+- [ ] The equivalent TCP workflow uses the Ethernet command registers.
+- [ ] Invalid writes return appropriate exceptions.
+- [ ] Source selections and virtual I/O change actual drive behavior.
+- [ ] Communication interruption triggers the configured watchdog.
+- [ ] The portable build runs on a clean Windows machine.
+
+Physical drive comparison is desirable; it has not been completed.
 
 ## References
-WEG CFW500 Programming Manual V3.9X, 10006739493/09 (May 2024); Modbus RTU Manual 10001316347/03 (March 2022); Ethernet Manual 10003256298/03 (June 2025). Manuals are reference material, not redistributed under the project license.
+
+| WEG manual | Document | Date |
+| --- | --- | --- |
+| CFW500 Programming Manual V3.9X | 10006739493/09 | May 2024 |
+| Modbus RTU | 10001316347/03 | March 2022 |
+| Ethernet | 10003256298/03 | June 2025 |
+
+Manuals are reference material and are not redistributed under the project license.
+
+---
+
+[Project overview](../README.md) · [Product scope](scope.md) · [Parameter specification](parameter-specification.md) · [Behavioral model](behavioral-model.md) · [Architecture](architecture.md)
