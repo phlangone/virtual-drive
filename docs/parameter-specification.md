@@ -87,15 +87,15 @@ P0006 implemented states: 0 Ready, 1 Run, 2 Undervoltage, 3 Fault, 5 Configurati
 | `P0122` | JOG reference | W | 5 Hz | 10 signed; −500–500 Hz |
 | `P0133` | Minimum speed | W | 3 Hz | 10; 0–500 Hz |
 | `P0134` | Maximum speed | W | 66 Hz | 10; 0–500 Hz |
-| `P0399` | Motor efficiency | C | 80% proposed | encoding TBD |
-| `P0400` | Rated voltage | C | 220 V proposed | encoding TBD |
-| `P0401` | Rated current | C | 3.5 A proposed | encoding TBD |
-| `P0402` | Rated speed | C | 1720 rpm proposed | encoding TBD |
-| `P0403` | Rated frequency | C | 60 Hz proposed | encoding TBD |
-| `P0404` | Rated power | C | 0.75 kW proposed | WEG enum TBD |
-| `P0407` | Rated power factor | C | 0.80 proposed | encoding TBD |
+| `P0399` | Motor efficiency | C | 80% proposed | 10; 50.0–99.9% |
+| `P0400` | Rated voltage | C | 220 V proposed | 1; 200–600 V |
+| `P0401` | Rated current | C | 3.5 A proposed | 10; 0–400 A |
+| `P0402` | Rated speed | C | 1720 rpm proposed | 1; 0–30000 rpm |
+| `P0403` | Rated frequency | C | 60 Hz proposed | 1; 0–500 Hz |
+| `P0404` | Rated power | C | 5 (0.75 kW) | WEG enum 0–27 |
+| `P0407` | Rated power factor | C | 0.80 proposed | 100; 0.50–0.99 |
 
-Motor values are representative, not universal factory settings; four poles fixed for initial model. Motor parameter encoding is a pre-implementation verification task.
+Motor values are representative, not universal factory settings; four poles fixed for initial model. Encoding follows the programming manual, pp. 0-14–0-15. Cross-parameter physical validity remains a model requirement.
 
 ## Command sources (C)
 
@@ -154,7 +154,7 @@ AO1 function is P0251 (P0254 is AO2); Ethernet manual example contains inconsist
 | `P0311` | Serial format | C | 1; 0=8N1,1=8E1,2=8O1,3=8N2,4=8E2,5=8O2 |
 | `P0312` | Serial protocol | C | 2=RTU serial 1; only supported RTU option |
 | `P0313` | Communication error action | C | 1; 0–5 |
-| `P0314` | Serial watchdog | W | exact default/scale pending |
+| `P0314` | Serial watchdog | C | 0.0 s; 0–999 s, scale 10 |
 | `P0316` | Serial state | R | 0 inactive,1 active,2 watchdog error |
 | `P0680` | Status word | R | computed |
 | `P0681` | Actual speed normalized | R | signed 16-bit |
@@ -223,13 +223,15 @@ The direction of the reference is the sign of the reference multiplied by $+1$ w
 
 ## Remaining verification gates
 
-- [ ] P0314 and P0806 units, defaults and ranges.
-- [ ] P0001/P0002 display settings and motor parameter encodings.
+- [x] P0314 default, range and scale (RTU manual p. 15).
+- [ ] P0806 unit, range and scale.
+- [ ] P0001/P0002 display settings.
+- [x] Motor parameter encodings (programming manual pp. 0-14–0-15).
 - [ ] Ramp base and AO normalization.
 - [ ] Reset edge behavior and factory-profile dependencies.
 - [ ] Protocol identity fields and exact RTU/TCP exception behavior.
 
-Verify against the manuals and physical tests where available. Do not mark pending fields implemented until verified. This document defines a supported subset, not all WEG parameters.
+Verify against the manuals and physical tests where available. Do not mark pending fields implemented until verified. This document defines a supported subset, not all WEG parameters. At milestone 01, P0001, P0002 and P0806 are not exposed until their encoding is verified. See the [development guide](development.md).
 
 ---
 
