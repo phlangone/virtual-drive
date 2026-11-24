@@ -1,8 +1,8 @@
 # Development guide
 
-**Milestone:** 02 — Headless behavioral model
+**Milestone:** 03 — Modbus RTU
 
-The headless drive responds to parameter commands and explicit simulation ticks. Real Modbus transport and the desktop UI are not implemented yet.
+The headless drive responds to parameter commands and explicit simulation ticks. A headless Modbus RTU server is available; TCP and desktop UI are not implemented yet.
 
 ## Local setup
 
@@ -14,7 +14,7 @@ py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pytest
 ```
 
-No GUI or communication dependencies are needed at this stage.
+PyModbus and PySerial are installed by the project; no GUI dependencies yet.
 
 ## Structure
 
@@ -63,6 +63,7 @@ print(drive.store.read_raw(681))  # expected [4096]
 - Source routing, ramps, I/O, fault latching and watchdog logic are implemented in the headless model. Only an explicit valid-telegram notification arms/refreshes the watchdog; adapters will provide it.
 - RTU/TCP exclusivity is enforced by DriveModel; use its write methods rather than writing directly to its internal store.
 - Remaining simplifications: quick stop uses the normal deceleration ramp, no separate shaft coast model, supply voltage changes DC-link telemetry but does not generate automatic protection events, fixed 4-pole model, and AO current/power scales use representative motor ratings as proxies for P0295/P0296. No automatic electrical protection curves.
-- Test execution for milestone 02 is pending confirmation.
+- Milestone 02 CI passed (Windows and Linux workflow matrix). Milestone 03 validation is pending.
+- See the [Modbus RTU laboratory](rtu-lab.md) for serial startup, wire tests and physical integration.
 
 [Project overview](../README.md) · [Parameter specification](parameter-specification.md)

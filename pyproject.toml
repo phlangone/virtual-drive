@@ -9,7 +9,10 @@ description = "Educational CFW500-inspired drive emulator"
 readme = "README.md"
 requires-python = ">=3.11"
 license = {file = "LICENSE"}
-dependencies = []
+dependencies = ["pymodbus==3.11.4", "pyserial==3.5"]
+
+[project.scripts]
+virtualdrive = "virtualdrive.cli:main"
 
 [project.optional-dependencies]
 dev = ["pytest>=8,<10"]
