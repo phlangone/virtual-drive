@@ -95,6 +95,8 @@ class ParameterDefinition:
             if number < self.minimum or number > self.maximum:
                 raise ValueError("Outside range")
             logical = int(number.to_integral_value(rounding=ROUND_HALF_UP))
+            if self.choices and number != logical:
+                raise ValueError("Enumeration requires an integer option")
         except (InvalidOperation, ValueError, OverflowError) as exc:
             raise IllegalValue(f"{self.name}: invalid engineering value") from exc
         self.validate_logical(logical)
