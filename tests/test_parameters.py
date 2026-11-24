@@ -103,7 +103,7 @@ def test_sparse_address(store):
         store.read_raw(103, 3)
     assert error.value.exception_code == 2
     with pytest.raises(IllegalAddress):
-        write(store, 806, 1)
+        write(store, 807, 1)
 
 
 def test_batch_is_atomic(store):
