@@ -1,0 +1,1 @@
+"""Supported virtual industrial devices."""
