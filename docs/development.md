@@ -1,8 +1,8 @@
 # Development guide
 
-**Milestone:** 03 — Modbus RTU
+**Milestone:** 04 — Modbus TCP
 
-The headless drive responds to parameter commands and explicit simulation ticks. A headless Modbus RTU server is available; TCP and desktop UI are not implemented yet.
+The headless drive responds to parameter commands and explicit simulation ticks. Headless RTU and TCP servers are available; desktop UI is not implemented yet.
 
 ## Local setup
 
@@ -27,6 +27,10 @@ PyModbus and PySerial are installed by the project; no GUI dependencies yet.
 | `devices/cfw500/drive.py` | State, source routing, ramps, watchdog and telemetry publication |
 | `devices/cfw500/motor.py` | Scalar V/f motor approximation |
 | `devices/cfw500/io.py` | Logical terminals and analog conditioning |
+| `protocols/runtime.py` | Shared owner-loop lifecycle, tracing and mutual exclusion |
+| `protocols/rtu.py` | Serial transport |
+| `protocols/tcp.py` | TCP transport and client admission |
+| `tests/test_tcp_wire.py` | Real loopback socket integration tests |
 | `tests/test_parameters.py` | Parameter infrastructure tests |
 | `tests/test_drive.py` | Headless behavioral acceptance tests |
 
@@ -63,7 +67,7 @@ print(drive.store.read_raw(681))  # expected [4096]
 - Source routing, ramps, I/O, fault latching and watchdog logic are implemented in the headless model. Only an explicit valid-telegram notification arms/refreshes the watchdog; adapters will provide it.
 - RTU/TCP exclusivity is enforced by DriveModel; use its write methods rather than writing directly to its internal store.
 - Remaining simplifications: quick stop uses the normal deceleration ramp, no separate shaft coast model, supply voltage changes DC-link telemetry but does not generate automatic protection events, fixed 4-pole model, and AO current/power scales use representative motor ratings as proxies for P0295/P0296. No automatic electrical protection curves.
-- Milestone 02 CI passed (Windows and Linux workflow matrix). Milestone 03 validation is pending.
-- See the [Modbus RTU laboratory](rtu-lab.md) for serial startup, wire tests and physical integration.
+- Milestone 02 CI passed (Windows and Linux workflow matrix). Milestone 03 CI passed; milestone 04 CI and physical validation remain pending.
+- See [RTU](rtu-lab.md) and [TCP](tcp-transport.md) for headless server configuration and verification.
 
 [Project overview](../README.md) · [Parameter specification](parameter-specification.md)
