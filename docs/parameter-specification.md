@@ -33,9 +33,9 @@ Unsupported enumeration values must not be silently accepted. Validate all value
 
 Decode signed values as two's complement. For scaled numeric quantities:
 
-$
+$$
 x_{\mathrm{engineering}}=\frac{x_{\mathrm{raw}}}{S}
-$
+$$
 
 where $S$ is the scale factor. Enumerations, bitfields and normalized network words are exceptions.
 
@@ -215,9 +215,9 @@ Unsupported feature bits remain zero.
 
 For reference and feedback, the signed raw value $r=8192$ corresponds to the motor nominal frequency $f_n$ (P0403).
 
-$
+$$
 f=\frac{r}{8192}f_n,\qquad -32768\leq r\leq32767
-$
+$$
 
 The direction of the reference is the sign of the reference multiplied by $+1$ when control bit 2 is set, or $-1$ otherwise.
 
