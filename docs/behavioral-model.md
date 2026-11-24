@@ -1,6 +1,6 @@
 # Behavioral model
 
-**Revision:** 0.1 · **Status:** Proposed design
+**Revision:** 0.2 · **Status:** Headless implementation; validation pending
 
 This document describes the simplified, deterministic model used for network integration tests. It is not a verified reproduction of the CFW500 firmware or a high-fidelity electrical simulation.
 
@@ -57,7 +57,7 @@ Here, $f_n$ corresponds to P0403. Resolve JOG and the selected reference source,
 
 ### 3.2. Acceleration and deceleration
 
-The provisional linear ramp slopes are:
+The linear ramp slopes (programming manual chapter 14) are:
 
 $$
 a_{\mathrm{acc}}=\frac{f_{\max}}{t_{\mathrm{acc}}}
@@ -74,7 +74,7 @@ At each simulation tick, move the output frequency toward the target without ove
 General disable or a fault removes energized output immediately. An optional shaft-coast approximation may use a fixed time constant, separately from output frequency.
 
 > [!IMPORTANT]
-> Verify the zero-reference behavior and exact ramp base against chapter 14 of the programming manual. Quick stop is restricted for V/f control according to the RTU manual; full real-drive behavior is not claimed.
+> The ramp base P0134 is confirmed by chapter 14. A zero network reference is treated as zero in the model; verify this choice on hardware. Quick stop is restricted for V/f control according to the RTU manual; full real-drive behavior is not claimed.
 
 ## 4. Telemetry equations
 
@@ -168,7 +168,7 @@ $$
 P_e=\min\left(\frac{P_m}{\eta}+P_{\mathrm{loss}},\sqrt{3}VI\right)
 $$
 
-The provisional no-load loss term $P_{\mathrm{loss}}$ scales with frequency and decreases with load. Its calibration remains open.
+The provisional no-load loss term scales with frequency and decreases with load. The implementation uses 5% of rated shaft power at nominal frequency and no load. Its calibration remains open.
 
 Power factor:
 
@@ -232,7 +232,7 @@ AO1 follows the process variable selected by P0251 or the network registers P069
 
 For network-controlled output, 32767 represents 100%. P0014 reports percentage.
 
-Verify normalization and exact thresholds before coding. Unused I/O bits remain zero.
+The implementation follows table 15.3 for speed and torque normalization. AO current and power scales use motor current/voltage as representative proxies for inverter ratings P0295/P0296. DO threshold hysteresis uses P0288 ± P0287. AI1 uses the factory dead-zone-inactive mapping between P0133 and P0134. Unused I/O bits remain zero.
 
 ## 6. Communication watchdog
 
@@ -289,6 +289,16 @@ Verify priority, multiple-fault behavior and exact code labels in chapter 18. Th
 - Fault reset and prevention of unexpected restart.
 
 Compare representative traces against a physical CFW500 when available.
+
+## 9. Implementation boundaries
+
+- The headless clock is advanced by the caller; use 20 ms ticks for timed scenarios.
+- Electrical output and shaft speed drop to zero immediately on general disable or fault; shaft coasting is not modeled.
+- Quick stop uses normal ramp deceleration in the scalar approximation, not a safety function.
+- The supply slider updates DC-link voltage; electrical protection events are injected, not automatically inferred.
+- Watchdog actions are modeled, but actual telegram suppression and TCP reconnect behavior require transport adapters. P0806 scaling is provisional.
+- One injected alarm and fault cause can coexist; the first fault remains latched until reset, with injected alarms taking precedence over communication alarms.
+- Hardware validation remains pending. See the [development guide](development.md) for running the tests.
 
 ---
 
