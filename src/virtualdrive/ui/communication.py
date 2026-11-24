@@ -11,6 +11,7 @@ class Communication(QWidget):
         super().__init__()
         self.w=window
         self.t=window.t
+        self._serial_model=None
         q=window.settings
         v=QVBoxLayout(self)
         group=QGroupBox(self.t("Connection settings","Configuração da conexão"))
@@ -107,6 +108,12 @@ class Communication(QWidget):
         return "tcp",(self.host.text().strip(),self.tcp_port.value(),self.unit.value())
 
     def update_snapshot(self,s,values):
+        serial=tuple(int(float(values[a][0])) for a in (308,310,311))
+        if serial!=self._serial_model:
+            self._serial_model=serial
+            self.address.setValue(serial[0])
+            self.baud.setCurrentIndex(serial[1])
+            self.format.setCurrentIndex(serial[2])
         active=bool(s.transport)
         self.mode.setEnabled(not active)
         self.stack.setEnabled(not active)
