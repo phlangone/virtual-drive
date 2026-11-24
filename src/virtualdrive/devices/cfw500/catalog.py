@@ -30,9 +30,7 @@ def option(address, en, pt, access, default, choices, **kwargs):
 
 # Deferred rather than exposed with guessed encoding.
 PENDING = {
-    1: "Display units and scaling",
-    2: "Display units and scaling",
-    806: "TCP watchdog unit/range discrepancy between manuals",
+    # No deferred register encodings in this subset; see development guide.
 }
 
 # Representative motor power enum in kW (PG p. 0-15).
@@ -51,7 +49,9 @@ DI = (0, 1, 2, 8, 9, 10, 14, 20)
 DO = (0, 2, 4, 10, 11, 12, 13, 20, 21, 26, 35, 36, 52)
 
 CATALOG = (
-    # Telemetry placeholders; the future model publishes actual values.
+    # Telemetry initial values; DriveModel publishes actual values.
+    reg(1, "Speed reference", "Referência de velocidade", R, 0, scale=10, note="Fixed factory display scale: 600 at P0403 Hz"),
+    reg(2, "Output speed", "Velocidade de saída", R, 0, scale=10, note="Fixed factory display scale: 600 at P0403 Hz"),
     reg(3, "Motor current", "Corrente do motor", R, 0, 0, 4000, scale=10, unit="A"),
     reg(4, "DC link voltage", "Tensão do link DC", R, 0, 0, 2000, unit="V"),
     reg(5, "Output frequency", "Frequência de saída", R, 0, 0, 5000, scale=10, unit="Hz"),
@@ -134,6 +134,7 @@ CATALOG = (
     option(800, "Ethernet module identification", "Identificação do módulo Ethernet", R, 0, (0, 1), reference=ETH + " p. 5-8"),
     option(801, "Ethernet communication state", "Estado da comunicação Ethernet", R, 0, (0, 1, 2, 3, 4, 5, 7, 8), reference=ETH + " pp. 5-8–5-9"),
     option(803, "Ethernet link rate", "Taxa de comunicação Ethernet", C, 0, range(5), reference=ETH + " p. 5-9", note="Metadata only"),
+    reg(806, "TCP watchdog", "Watchdog Modbus TCP", C, 0, 0, 655, scale=10, unit="s", reference=PG + " p. 0-21; " + ETH + " pp. 5-9–5-10", note="Provisional seconds; programming manual range 0.0–65.5"),
     option(810, "IP configuration mode", "Modo de configuração IP", C, 1, (0, 1), reference=ETH + " p. 5-10", note="Metadata only"),
     *(reg(811+i, f"IP octet {i+1}", f"Octeto IP {i+1}", C, default, 0, 255, reference=ETH + " pp. 5-10–5-11", note="Metadata only")
       for i, default in enumerate((192, 168, 0, 14))),
