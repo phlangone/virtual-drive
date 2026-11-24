@@ -52,8 +52,8 @@ Defaults are expressed in engineering units unless noted. A dash denotes a compu
 
 | Parameter | Meaning | Access | Scale |
 | --- | --- | --- | --- |
-| `P0001` | Speed reference (display units) | R | TBD |
-| `P0002` | Output speed (display units) | R | TBD |
+| `P0001` | Speed reference (fixed factory display scale) | R | 10 |
+| `P0002` | Output speed (fixed factory display scale) | R | 10 |
 | `P0003` | Motor current A | R | 10 |
 | `P0004` | DC link V | R | 1 |
 | `P0005` | Output frequency Hz | R | 10 |
@@ -72,7 +72,7 @@ Defaults are expressed in engineering units unless noted. A dash denotes a compu
 | `P0049` | Current fault | R | code |
 | `P0050` | Last fault | R | code |
 
-P0006 implemented states: 0 Ready, 1 Run, 2 Undervoltage, 3 Fault, 5 Configuration. Other states outside scope. Verify display-unit parameters and exact power semantics before coding.
+P0006 implemented states: 0 Ready, 1 Run, 2 Undervoltage, 3 Fault, 5 Configuration. Other states outside scope. P0001/P0002 use fixed factory display scale: raw 600 at nominal frequency (P0403); P0208–P0210 are not implemented. Verify exact power semantics on hardware.
 
 ## Motion and motor
 
@@ -165,7 +165,7 @@ AO1 function is P0251 (P0254 is AO2); Ethernet manual example contains inconsist
 | `P0800` | Ethernet ID | R | 1 TCP active profile, otherwise 0 |
 | `P0801` | Ethernet state | R | 0 setup,1 init,2 wait,3 idle,4 active,5 error,7 exception,8 access error |
 | `P0803` | Ethernet rate | C | 0 auto; metadata only |
-| `P0806` | TCP timeout | C | 0 disabled; unit/scale pending |
+| `P0806` | TCP timeout | C | 0 disabled; provisional 0–65.5 s, scale 10 |
 | `P0810` | IP mode | C | 1 DHCP; 0 static; metadata |
 | `P0811–814` | IP octets | C | 192/168/0/14; metadata |
 | `P0815` | CIDR | C | 24; 1–31; metadata |
@@ -224,14 +224,14 @@ The direction of the reference is the sign of the reference multiplied by $+1$ w
 ## Remaining verification gates
 
 - [x] P0314 default, range and scale (RTU manual p. 15).
-- [ ] P0806 unit, range and scale.
-- [ ] P0001/P0002 display settings.
+- [ ] Confirm P0806 unit/range on hardware; provisional 0.1 s resolution and 0–65.5 range from programming manual.
+- [x] P0001/P0002 fixed factory display scale (programming manual 5-5 and 19-1).
 - [x] Motor parameter encodings (programming manual pp. 0-14–0-15).
 - [ ] Ramp base and AO normalization.
 - [ ] Reset edge behavior and factory-profile dependencies.
 - [ ] Protocol identity fields and exact RTU/TCP exception behavior.
 
-Verify against the manuals and physical tests where available. Do not mark pending fields implemented until verified. This document defines a supported subset, not all WEG parameters. At milestone 01, P0001, P0002 and P0806 are not exposed until their encoding is verified. See the [development guide](development.md).
+Verify against the manuals and physical tests where available. Do not mark pending fields implemented until verified. This document defines a supported subset, not all WEG parameters. At milestone 02, P0001, P0002 and P0806 are exposed with the limitations above. See the [development guide](development.md).
 
 ---
 
