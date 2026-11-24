@@ -93,6 +93,11 @@ def test_invalid_enum_and_range(store):
         write(store, 100, 65536)
 
 
+def test_fractional_enum_rejected(store):
+    with pytest.raises(IllegalValue):
+        store.write_engineering(220, "1.2", source=Source.HMI, stopped=True)
+
+
 def test_sparse_address(store):
     with pytest.raises(IllegalAddress) as error:
         store.read_raw(103, 3)
