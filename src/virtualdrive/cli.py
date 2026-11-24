@@ -6,20 +6,30 @@ import sys
 from virtualdrive.devices.cfw500.drive import DriveModel
 from virtualdrive.devices.cfw500.presets import Preset
 from virtualdrive.protocols.rtu import BAUD_RATES, RtuAdapter, available_ports
+from virtualdrive.protocols.tcp import TcpAdapter, TcpSettings
 
 FORMATS = ("8N1", "8E1", "8O1", "8N2", "8E2", "8O2")
 
 
 async def serve(args):
-    drive = DriveModel(Preset.RTU_READY)
-    drive.write_engineering(308, args.address)
-    drive.write_engineering(310, BAUD_RATES.index(args.baud))
-    drive.write_engineering(311, FORMATS.index(args.format))
-    drive.write_engineering(314, args.watchdog)
+    if args.mode == "tcp":
+        drive = DriveModel(Preset.TCP_READY)
+        drive.write_engineering(806, args.watchdog)
+        adapter = TcpAdapter(drive, TcpSettings(args.host, args.tcp_port, args.unit_id))
+        if args.host != "127.0.0.1":
+            print("Warning: TCP server is exposed on the selected network interface.")
+        description = f"TCP server: {args.host}:{args.tcp_port}, unit ID {args.unit_id}"
+    else:
+        drive = DriveModel(Preset.RTU_READY)
+        drive.write_engineering(308, args.address)
+        drive.write_engineering(310, BAUD_RATES.index(args.baud))
+        drive.write_engineering(311, FORMATS.index(args.format))
+        drive.write_engineering(314, args.watchdog)
+        adapter = RtuAdapter(drive, args.port, handle_local_echo=args.local_echo)
+        description = f"RTU server: {args.port}, address {args.address}, {args.baud} {args.format}"
     drive.set_load(args.load / 100)
-    adapter = RtuAdapter(drive, args.port, handle_local_echo=args.local_echo)
     await adapter.start()
-    print(f"RTU server: {args.port}, address {args.address}, {args.baud} {args.format}")
+    print(description)
     print("Press Ctrl+C to stop.", flush=True)
     try:
         while True:
@@ -39,8 +49,12 @@ async def serve(args):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="VirtualDrive Modbus RTU lab")
+    parser = argparse.ArgumentParser(description="VirtualDrive Modbus server")
     parser.add_argument("--list-ports", action="store_true")
+    parser.add_argument("--mode", choices=("rtu", "tcp"), default="rtu")
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--tcp-port", type=int, default=502, choices=range(1, 65536), metavar="1..65535")
+    parser.add_argument("--unit-id", type=int, default=1, choices=range(256), metavar="0..255")
     parser.add_argument("--port")
     parser.add_argument("--address", type=int, default=1, choices=range(1, 248), metavar="1..247")
     parser.add_argument("--baud", type=int, default=19200, choices=BAUD_RATES)
@@ -53,7 +67,7 @@ def main():
     if args.list_ports:
         print("\n".join(available_ports()) or "No serial ports found.")
         return 0
-    if not args.port:
+    if args.mode == "rtu" and not args.port:
         parser.error("--port is required (or use --list-ports)")
     try:
         asyncio.run(serve(args))
