@@ -46,7 +46,6 @@ class DriveModel:
         self._restart_inhibit = False
         self._reset_previous = False
         self._hmi_reset = False
-        self._network_ao_allowed = True
         self.running = False
         self.enabled = False
         self.remote = False
@@ -217,7 +216,6 @@ class DriveModel:
         if timeout == 0:
             self._comm_error = False
             self._watchdog_action = None
-            self._last_telegram = None
             return
         if self._last_telegram is None or self.time-self._last_telegram <= timeout+1e-9:
             return
@@ -244,6 +242,7 @@ class DriveModel:
                 ref, forward, run, enable, _, _, _, _, _ = commands
                 self.hmi_run, self.hmi_enable = run, enable
                 self.hmi_forward = (ref >= 0) == forward
+                self._direction_selection = self._i(223)
                 self.store.write_engineering(121, clamp(abs(ref), 0, 500),
                                              source=Source.HMI, stopped=True)
             else:
@@ -276,6 +275,7 @@ class DriveModel:
             self._last_telegram = None
             self._comm_error = False
             self._watchdog_action = None
+            self.store.write_raw(684, [0, 0], source=Source.TCP, stopped=True)
         self.io.update_ai(dt, self._i(233), self._v(232), self._v(234), self._v(235))
         ratings = self._ratings()
         di = self._signals()
