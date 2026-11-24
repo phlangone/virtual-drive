@@ -13,7 +13,7 @@ The existing `virtualdrive` CLI remains unchanged; `virtualdrive-gui` is an addi
 
 ## Workspace
 
-A compact desktop bench with a stylized, functional CFW500-inspired HMI, live motor measurements, configurable 10/30/60/120-second trend, virtual terminals and fault controls. Start/stop/pause server controls use the configuration from Communication. The HMI only enables commands permitted by the active parameter configuration; it does not override network control.
+A compact desktop bench with a stylized, functional CFW500-inspired HMI, live motor measurements, configurable 5/10/30/60/120-second trend, virtual terminals and fault controls. Start/stop/pause server controls use the configuration from Communication. The HMI only enables commands permitted by the active parameter configuration; it does not override network control.
 
 The trend uses signed frequency/reference on the left axis and current on the right axis. Its bounded history is sampled approximately every 100 ms. The model remains deterministic and continues to run at approximately 20 ms integration steps.
 

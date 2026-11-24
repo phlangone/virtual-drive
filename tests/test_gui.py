@@ -53,6 +53,9 @@ def test_window_navigation_and_controls(app,tmp_path):
         assert first.height()>=32 and second.top()>first.bottom()
         assert window.workspace.bench_split.width() >= window.workspace.bench_scroll.viewport().width()-4
         assert window.navigation.item(0).text()=="Bancada"
+        assert window.workspace.period.currentData()==30
+        window.workspace.period.setCurrentIndex(window.workspace.period.findData(5))
+        assert window.workspace.trend.window==5
         assert window.workspace.start.isEnabled()
         window.workspace.start.click()
         assert fake.calls[-1]==("hmi","run",True)

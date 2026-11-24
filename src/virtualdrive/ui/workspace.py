@@ -187,9 +187,9 @@ class Workspace(QWidget):
             row.addWidget(check)
         row.addStretch()
         self.period = QComboBox()
-        for n in (10,30,60,120):
+        for n in (5,10,30,60,120):
             self.period.addItem(f"{n} s",n)
-        self.period.setCurrentIndex(1)
+        self.period.setCurrentIndex(self.period.findData(30))
         self.period.currentIndexChanged.connect(lambda _: self.trend.set_window(self.period.currentData()))
         row.addWidget(self.period)
         v.addLayout(row)
