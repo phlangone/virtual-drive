@@ -1,4 +1,4 @@
-"""Temporary headless laboratory entry point, before the desktop UI."""
+"""Ponto de entrada de laboratório sem interface gráfica."""
 import argparse
 import asyncio
 import sys

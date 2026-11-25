@@ -1,7 +1,7 @@
-"""Immutable register definitions and 16-bit encoding.
+"""Definições imutáveis de registradores e codificação de 16 bits.
 
-Raw values are wire words (0..65535). Logical values are signed where
-appropriate. Engineering values use Decimal to avoid float rounding surprises.
+Valores brutos são palavras de transmissão (0..65535). Valores lógicos têm sinal
+quando apropriado. Valores de engenharia usam Decimal para evitar arredondamento inesperado.
 """
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
@@ -22,7 +22,7 @@ class Source(str, Enum):
 
 
 class ParameterError(ValueError):
-    """Base error, mapped to a Modbus exception by future adapters."""
+    """Erro base, convertido em exceção Modbus pelos adaptadores."""
 
 
 class IllegalAddress(ParameterError):

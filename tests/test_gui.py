@@ -1,4 +1,4 @@
-"""Offscreen Qt smoke tests: all pages, both themes and languages."""
+"""Testes básicos Qt offscreen: todas as telas, ambos os temas e idiomas."""
 import os
 import time
 
@@ -12,6 +12,7 @@ os.environ.setdefault("QT_QPA_PLATFORM","offscreen")
 from PySide6.QtCore import QSettings, QObject, Signal
 from PySide6.QtWidgets import QApplication
 
+from virtualdrive.app import set_app_icon
 from virtualdrive.controller import Session
 from virtualdrive.ui.main_window import MainWindow
 from virtualdrive.ui.worker import Worker
@@ -48,7 +49,7 @@ def test_window_navigation_and_controls(app,tmp_path):
         window.update_snapshot(Session().snapshot())
         app.processEvents()
         assert window.navigation.count()==5
-        # Regression: navigation rows must not overlap, and the bench fills the viewport.
+        # Regressão: itens de navegação não podem se sobrepor e a bancada ocupa a área disponível.
         first=window.navigation.visualItemRect(window.navigation.item(0))
         second=window.navigation.visualItemRect(window.navigation.item(1))
         assert first.height()>=32 and second.top()>first.bottom()
@@ -130,3 +131,9 @@ def test_frequency_axis_headroom(values):
             assert low<min(values)
     assert ticks[0]==low and ticks[-1]==high
     assert all(b>a for a,b in zip(ticks,ticks[1:]))
+
+
+def test_application_icon(app):
+    set_app_icon(app)
+    assert not app.windowIcon().isNull()
+    assert not app.windowIcon().pixmap(32, 32).isNull()

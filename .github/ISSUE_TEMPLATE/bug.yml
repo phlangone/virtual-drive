@@ -1,0 +1,44 @@
+name: Relatar erro
+description: Relate um comportamento inesperado no VirtualDrive.
+title: "[Erro]: "
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Versão
+      description: Consulte a barra de status ou a tag da versão.
+      placeholder: v0.1.0-beta.1
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Sistema operacional
+      placeholder: Windows 11 x64
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área
+      options: [Bancada, Parâmetros, RTU, TCP, Diagnóstico, Preferências, Empacotamento, Outra]
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Passos para reproduzir
+      description: Inclua perfil, parâmetros, operações e endereços de registradores relevantes.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Comportamento esperado e observado
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Logs ou capturas
+      description: Remova senhas, dados pessoais e informações confidenciais de rede.

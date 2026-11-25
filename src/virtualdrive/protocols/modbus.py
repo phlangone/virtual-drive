@@ -1,4 +1,4 @@
-"""Bridge PyModbus 3.11.4 to the single authoritative parameter store."""
+"""Integra PyModbus 3.11.4 ao armazenamento único de parâmetros."""
 from pymodbus.constants import ExcCodes
 from pymodbus.datastore import ModbusServerContext
 from pymodbus.datastore.context import ModbusBaseDeviceContext
@@ -6,17 +6,18 @@ from pymodbus.exceptions import NoSuchIdException
 from pymodbus.pdu import ExceptionResponse, ModbusPDU
 from pymodbus.pdu.device import ModbusDeviceIdentification
 
+from virtualdrive import __version__
 from virtualdrive.core.parameters import ParameterError, Source
 
 
 class DriveContext(ModbusBaseDeviceContext):
-    """Use PDU addresses directly; do not apply PyModbus's default +1 offset."""
+    """Usar endereços PDU diretamente, sem deslocamento padrão +1 do PyModbus."""
     def __init__(self, drive, source: Source):
         self.drive = drive
         self.source = source
 
     def reset(self):
-        # Lifecycle belongs to the application, not the datastore.
+        # O ciclo de vida pertence à aplicação, não ao armazenamento.
         pass
 
     def getValues(self, func_code, address, count=1):
@@ -43,10 +44,10 @@ class DriveContext(ModbusBaseDeviceContext):
 
 
 class AddressedContext(ModbusServerContext):
-    """Filter wrong addresses and paused communication before any mutation.
+    """Filtrar endereços incorretos e comunicação interrompida antes de qualquer alteração.
 
-    PyModbus with ignore_missing_devices=True discards NoSuchIdException.
-    Context selection occurs only after its RTU framer accepts a CRC.
+    PyModbus com ignore_missing_devices=True descarta NoSuchIdException.
+    O contexto só é selecionado após o framer RTU aceitar o CRC.
     """
     def __init__(self, drive, unit_id: int, source: Source):
         self.drive = drive
@@ -65,7 +66,7 @@ class AddressedContext(ModbusServerContext):
 
 
 class UnsupportedRequest(ModbusPDU):
-    """Reject decoded services outside the educational subset."""
+    """Rejeitar serviços decodificados fora do subconjunto educacional."""
     def __init__(self, request):
         super().__init__(dev_id=request.dev_id, transaction_id=request.transaction_id)
         self.function_code = request.function_code
@@ -87,6 +88,6 @@ def device_identity():
     identity = ModbusDeviceIdentification()
     identity.VendorName = "VirtualDrive"
     identity.ProductCode = "CFW500-EMU"
-    identity.MajorMinorRevision = "0.1.0"
+    identity.MajorMinorRevision = __version__
     identity.ProductName = "Independent CFW500 educational emulator"
     return identity

@@ -1,4 +1,4 @@
-"""Deterministic, simplified scalar V/f motor model (not a physical solver)."""
+"""Modelo determinístico simplificado de motor V/f escalar (não é um solucionador físico)."""
 from dataclasses import dataclass
 from math import copysign, pi, sqrt
 
@@ -53,7 +53,7 @@ def calculate_motor(ratings: MotorRatings, frequency: float, load: float,
     i0 = 0.4 * ratings.current
     current = sqrt(i0**2 + load**2 * (ratings.current**2 - i0**2))
     mechanical = abs(torque * rpm * 2 * pi / 60)
-    # Provisional no-load loss calibration: 5% of rated shaft power.
+    # Calibração provisória de perdas a vazio: 5% da potência nominal do eixo.
     losses = 0.05 * ratings.power_w * min(f / ratings.frequency, 1) * (1-load)
     apparent = sqrt(3) * voltage * current
     electrical = min(mechanical / ratings.efficiency + losses, apparent)

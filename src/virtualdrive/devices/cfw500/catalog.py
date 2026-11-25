@@ -1,8 +1,8 @@
-"""CFW500 representative catalog.
+"""Catálogo representativo do CFW500.
 
-Ranges/defaults are logical integers before wire encoding; scale converts
-to engineering units. Unsupported feature options are intentionally omitted.
-Manual references: PG = programming manual 10006739493/09,
+Faixas e padrões são inteiros lógicos antes da codificação de transmissão; a escala
+converte para unidades de engenharia. Opções não suportadas são omitidas.
+Referências: PG = manual de programação 10006739493/09,
 RTU = 10001316347/03, ETH = 10003256298/03.
 """
 from virtualdrive.core.parameters import Access, ParameterDefinition, Source
@@ -16,7 +16,7 @@ BOTH = (Source.RTU, Source.TCP)
 
 def reg(address, en, pt, access, default, minimum=0, maximum=65535,
         *, scale=1, signed=False, choices=(), sources=(), unit="",
-        reference=PG + " quick reference", note=""):
+        reference=PG + " referência rápida", note=""):
     return ParameterDefinition(address, en, pt, access, default, minimum,
                                maximum, scale, signed, tuple(choices),
                                tuple(sources), unit, reference, note)
@@ -28,12 +28,12 @@ def option(address, en, pt, access, default, choices, **kwargs):
                choices=choices, **kwargs)
 
 
-# Deferred rather than exposed with guessed encoding.
+# Adiados em vez de expostos com codificação presumida.
 PENDING = {
-    # No deferred register encodings in this subset; see development guide.
+    # Não há codificações adiadas neste subconjunto; consultar guia de desenvolvimento.
 }
 
-# Representative motor power enum in kW (PG p. 0-15).
+# Enumeração representativa de potência do motor em kW (PG p. 0-15).
 MOTOR_POWER_KW = (
     0.12, 0.19, 0.25, 0.37, 0.55, 0.75, 1.10, 1.50,
     2.20, 3.00, 3.70, 4.00, 4.50, 5.50, 7.50, 9.00,
@@ -49,9 +49,9 @@ DI = (0, 1, 2, 8, 9, 10, 14, 20)
 DO = (0, 2, 4, 10, 11, 12, 13, 20, 21, 26, 35, 36, 52)
 
 CATALOG = (
-    # Telemetry initial values; DriveModel publishes actual values.
-    reg(1, "Speed reference", "Referência de velocidade", R, 0, scale=10, note="Fixed factory display scale: 600 at P0403 Hz"),
-    reg(2, "Output speed", "Velocidade de saída", R, 0, scale=10, note="Fixed factory display scale: 600 at P0403 Hz"),
+    # Valores iniciais de telemetria; DriveModel publica valores efetivos.
+    reg(1, "Speed reference", "Referência de velocidade", R, 0, scale=10, note="Escala fixa de fábrica: 600 em P0403 Hz"),
+    reg(2, "Output speed", "Velocidade de saída", R, 0, scale=10, note="Escala fixa de fábrica: 600 em P0403 Hz"),
     reg(3, "Motor current", "Corrente do motor", R, 0, 0, 4000, scale=10, unit="A"),
     reg(4, "DC link voltage", "Tensão do link DC", R, 0, 0, 2000, unit="V"),
     reg(5, "Output frequency", "Frequência de saída", R, 0, 0, 5000, scale=10, unit="Hz"),
@@ -69,7 +69,7 @@ CATALOG = (
     reg(48, "Current alarm", "Alarme atual", R, 0, 0, 999),
     reg(49, "Current fault", "Falha atual", R, 0, 0, 999),
     reg(50, "Last fault", "Última falha", R, 0, 0, 999),
-    # Motion
+    # Movimento
     reg(100, "Acceleration time", "Tempo de aceleração", W, 100, 1, 9990, scale=10, unit="s"),
     reg(101, "Deceleration time", "Tempo de desaceleração", W, 100, 1, 9990, scale=10, unit="s"),
     reg(102, "Second acceleration time", "Tempo de aceleração da segunda rampa", W, 100, 1, 9990, scale=10, unit="s"),
@@ -79,7 +79,7 @@ CATALOG = (
     reg(122, "JOG reference", "Referência JOG", W, 50, -5000, 5000, scale=10, signed=True, unit="Hz"),
     reg(133, "Minimum speed", "Velocidade mínima", W, 30, 0, 5000, scale=10, unit="Hz"),
     reg(134, "Maximum speed", "Velocidade máxima", W, 660, 0, 5000, scale=10, unit="Hz"),
-    # Command source configuration
+    # Configuração de fontes de comando
     option(220, "Local/remote selection", "Seleção local/remoto", C, 2, (0, 1, 2, 3, 4, 5, 6, 9, 10)),
     option(221, "Local reference source", "Fonte da referência local", C, 0, REFERENCE),
     option(222, "Remote reference source", "Fonte da referência remota", C, 1, REFERENCE),
@@ -104,7 +104,7 @@ CATALOG = (
       for i, default in enumerate((13, 2))),
     reg(287, "Fx hysteresis", "Histerese Fx", W, 5, 0, 100, scale=10, unit="Hz"),
     reg(288, "Fx threshold", "Velocidade Fx", W, 30, 0, 5000, scale=10, unit="Hz"),
-    # Serial and common communication settings
+    # Configuração serial e comum de comunicação
     reg(308, "Serial address", "Endereço serial", C, 1, 1, 247, reference=RTU + " p. 11"),
     option(310, "Serial baud rate", "Taxa de comunicação serial", C, 1, (0, 1, 2), reference=RTU + " p. 12"),
     option(311, "Serial byte format", "Configuração dos bytes", C, 1, range(6), reference=RTU + " p. 12"),
@@ -112,15 +112,15 @@ CATALOG = (
     option(313, "Communication error action", "Ação para erro de comunicação", C, 1, range(6), reference=ETH + " p. 5-1"),
     reg(314, "Serial watchdog", "Watchdog serial", C, 0, 0, 9990, scale=10, unit="s", reference=RTU + " p. 15"),
     option(316, "Serial interface state", "Estado da interface serial", R, 0, range(3), reference=RTU + " p. 16"),
-    # Representative motor, not universal factory defaults
-    reg(399, "Motor efficiency", "Rendimento nominal do motor", C, 800, 500, 999, scale=10, unit="%", note="Representative motor"),
-    reg(400, "Rated motor voltage", "Tensão nominal do motor", C, 220, 200, 600, unit="V", note="Representative motor"),
-    reg(401, "Rated motor current", "Corrente nominal do motor", C, 35, 0, 4000, scale=10, unit="A", note="Representative motor"),
-    reg(402, "Rated motor speed", "Rotação nominal do motor", C, 1720, 0, 30000, unit="rpm", note="Representative motor"),
-    reg(403, "Rated motor frequency", "Frequência nominal do motor", C, 60, 0, 500, unit="Hz", note="Representative motor"),
-    option(404, "Rated motor power", "Potência nominal do motor", C, 5, range(28), note="WEG power enum; 5 = 0.75 kW"),
-    reg(407, "Rated motor power factor", "Fator de potência nominal", C, 80, 50, 99, scale=100, note="Representative motor"),
-    # Network process data
+    # Motor representativo, não padrões universais de fábrica
+    reg(399, "Motor efficiency", "Rendimento nominal do motor", C, 800, 500, 999, scale=10, unit="%", note="Motor representativo"),
+    reg(400, "Rated motor voltage", "Tensão nominal do motor", C, 220, 200, 600, unit="V", note="Motor representativo"),
+    reg(401, "Rated motor current", "Corrente nominal do motor", C, 35, 0, 4000, scale=10, unit="A", note="Motor representativo"),
+    reg(402, "Rated motor speed", "Rotação nominal do motor", C, 1720, 0, 30000, unit="rpm", note="Motor representativo"),
+    reg(403, "Rated motor frequency", "Frequência nominal do motor", C, 60, 0, 500, unit="Hz", note="Motor representativo"),
+    option(404, "Rated motor power", "Potência nominal do motor", C, 5, range(28), note="Enumeração WEG de potência; 5 = 0,75 kW"),
+    reg(407, "Rated motor power factor", "Fator de potência nominal", C, 80, 50, 99, scale=100, note="Motor representativo"),
+    # Dados de processo de rede
     reg(680, "Logical status", "Estado lógico", R, 0, reference=ETH + " pp. 5-2–5-3"),
     reg(681, "Normalized motor speed", "Velocidade em 13 bits", R, 0, -32768, 32767, signed=True, reference=RTU + " pp. 17–18", note="8192 = P0403 Hz"),
     reg(682, "Serial control word", "Palavra de controle serial", N, 0, sources=(Source.RTU,), reference=RTU + " pp. 18–19"),
@@ -130,16 +130,16 @@ CATALOG = (
     reg(695, "Network DO word", "Valor para saídas digitais", N, 0, 0, 31, sources=BOTH, reference=ETH + " p. 5-6"),
     *(reg(696+i, f"Network AO value {i+1}", f"Valor {i+1} para saídas analógicas", N, 0, -32768, 32767, signed=True, sources=BOTH, reference=ETH + " pp. 5-6–5-7", note="32767 = 100%")
       for i in range(3)),
-    # Ethernet metadata; never changes host NIC settings.
+    # Metadados Ethernet; nunca altera a interface de rede do computador.
     option(800, "Ethernet module identification", "Identificação do módulo Ethernet", R, 0, (0, 1), reference=ETH + " p. 5-8"),
     option(801, "Ethernet communication state", "Estado da comunicação Ethernet", R, 0, (0, 1, 2, 3, 4, 5, 7, 8), reference=ETH + " pp. 5-8–5-9"),
-    option(803, "Ethernet link rate", "Taxa de comunicação Ethernet", C, 0, range(5), reference=ETH + " p. 5-9", note="Metadata only"),
-    reg(806, "TCP watchdog", "Watchdog Modbus TCP", C, 0, 0, 655, scale=10, unit="s", reference=PG + " p. 0-21; " + ETH + " pp. 5-9–5-10", note="Provisional seconds; programming manual range 0.0–65.5"),
-    option(810, "IP configuration mode", "Modo de configuração IP", C, 1, (0, 1), reference=ETH + " p. 5-10", note="Metadata only"),
-    *(reg(811+i, f"IP octet {i+1}", f"Octeto IP {i+1}", C, default, 0, 255, reference=ETH + " pp. 5-10–5-11", note="Metadata only")
+    option(803, "Ethernet link rate", "Taxa de comunicação Ethernet", C, 0, range(5), reference=ETH + " p. 5-9", note="Apenas metadados"),
+    reg(806, "TCP watchdog", "Watchdog Modbus TCP", C, 0, 0, 655, scale=10, unit="s", reference=PG + " p. 0-21; " + ETH + " pp. 5-9–5-10", note="Segundos provisórios; faixa 0,0–65,5 do manual de programação"),
+    option(810, "IP configuration mode", "Modo de configuração IP", C, 1, (0, 1), reference=ETH + " p. 5-10", note="Apenas metadados"),
+    *(reg(811+i, f"IP octet {i+1}", f"Octeto IP {i+1}", C, default, 0, 255, reference=ETH + " pp. 5-10–5-11", note="Apenas metadados")
       for i, default in enumerate((192, 168, 0, 14))),
-    reg(815, "Subnet CIDR", "CIDR da sub-rede", C, 24, 1, 31, reference=ETH + " pp. 5-12–5-13", note="Metadata only"),
-    *(reg(816+i, f"Gateway octet {i+1}", f"Octeto gateway {i+1}", C, 0, 0, 255, reference=ETH + " pp. 5-13–5-14", note="Metadata only")
+    reg(815, "Subnet CIDR", "CIDR da sub-rede", C, 24, 1, 31, reference=ETH + " pp. 5-12–5-13", note="Apenas metadados"),
+    *(reg(816+i, f"Gateway octet {i+1}", f"Octeto gateway {i+1}", C, 0, 0, 255, reference=ETH + " pp. 5-13–5-14", note="Apenas metadados")
       for i in range(4)),
-    option(849, "Apply Ethernet configuration", "Atualiza configuração Ethernet", C, 0, (0, 1), reference=ETH + " pp. 5-16–5-17", note="Lifecycle effect not implemented"),
+    option(849, "Apply Ethernet configuration", "Atualiza configuração Ethernet", C, 0, (0, 1), reference=ETH + " pp. 5-16–5-17", note="Efeito no ciclo de vida não implementado"),
 )

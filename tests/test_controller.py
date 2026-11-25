@@ -1,4 +1,4 @@
-"""Session integration independent of GUI and physical serial hardware."""
+"""Integração da sessão independente da GUI e de hardware serial físico."""
 import asyncio
 from dataclasses import FrozenInstanceError
 

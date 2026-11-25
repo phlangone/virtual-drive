@@ -1,1 +1,1 @@
-"""Qt Widgets desktop interface for VirtualDrive."""
+"""Interface desktop Qt Widgets do VirtualDrive."""

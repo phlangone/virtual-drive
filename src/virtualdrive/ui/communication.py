@@ -1,4 +1,4 @@
-"""Server configuration lives here; workspace only exposes lifecycle actions."""
+"""Configuração do servidor; a bancada expõe apenas ações de ciclo de vida."""
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QFormLayout, QGroupBox, QLabel,
     QComboBox, QSpinBox, QLineEdit, QPushButton, QStackedWidget,

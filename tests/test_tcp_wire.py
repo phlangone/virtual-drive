@@ -1,4 +1,4 @@
-"""Real Modbus TCP wire tests on Windows/Linux via loopback sockets."""
+"""Testes reais de Modbus TCP no Windows/Linux via sockets loopback."""
 import asyncio
 import struct
 from contextlib import suppress

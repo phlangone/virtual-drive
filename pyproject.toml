@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "virtualdrive"
-version = "0.1.0.dev0"
-description = "Educational CFW500-inspired drive emulator"
+version = "0.1.0b1"
+description = "Emulador educacional de inversor inspirado no CFW500"
 readme = "README.md"
 requires-python = ">=3.11"
 license = {file = "LICENSE"}
@@ -18,9 +18,13 @@ virtualdrive-gui = "virtualdrive.app:main"
 [project.optional-dependencies]
 dev = ["pytest>=8,<10"]
 gui = ["PySide6==6.8.3"]
+build = ["PyInstaller==6.16.0", "packaging==25.0"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+virtualdrive = ["assets/*.svg"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

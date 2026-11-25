@@ -1,119 +1,119 @@
-# Parameter specification
+# Especificação de parâmetros
 
-**Revision:** 0.1 · **Status:** Design baseline
+**Revisão:** 0.1 · **Estado:** Base de projeto
 
-Design baseline, not a verified firmware replica. References: Programming Manual V3.9X 10006739493/09 (quick reference and chapters 7, 14, 15, 18–20); RTU 10001316347/03 chapters 3, 5–7; Ethernet 10003256298/03 chapters 5, 6, 10. Programming manual governs core defaults; Ethernet manual governs Ethernet specifics. Resolve conflicts explicitly before implementing.
+Base de projeto, não réplica verificada do firmware. Referências: manual de programação V3.9X 10006739493/09 (referência rápida e capítulos 7, 14, 15, 18–20); RTU 10001316347/03 capítulos 3, 5–7; Ethernet 10003256298/03 capítulos 5, 6, 10. Manual de programação rege padrões do núcleo; manual Ethernet rege particularidades Ethernet. Resolver conflitos explicitamente antes de implementar.
 
-## Register contract
+## Contrato de registradores
 
-All supported parameters are 16-bit holding registers. The zero-based register address equals the parameter number.
+Todos os parâmetros suportados são holding registers de 16 bits. O endereço do registrador com base zero equivale ao número do parâmetro.
 
-### Supported functions
+### Funções suportadas
 
-| Function code | Operation |
+| Código de função | Operação |
 | --- | --- |
-| 03 | Read Holding Registers |
-| 06 | Write Single Register |
-| 16 | Write Multiple Registers |
-| 43 / MEI 14 | Read Device Identification |
+| 03 | Ler holding registers |
+| 06 | Escrever um registrador |
+| 16 | Escrever múltiplos registradores |
+| 43 / MEI 14 | Ler identificação do dispositivo |
 
-FC01, FC02, FC04, FC05 and FC15 are excluded (SoftPLC).
+FC01, FC02, FC04, FC05 and FC15 estão excluídos (SoftPLC).
 
-### Exceptions
+### Exceções
 
-| Code | Condition |
+| Código | Condição |
 | --- | --- |
-| 01 | Unsupported function |
-| 02 | Unmapped address |
-| 03 | Invalid value or prohibited write |
+| 01 | Função não suportada |
+| 02 | Endereço não mapeado |
+| 03 | Valor inválido ou escrita proibida |
 
-Unsupported enumeration values must not be silently accepted. Validate all values of a multi-write before applying them; this is a proposed deterministic simulator policy whose real-device semantics remain to be verified.
+Valores de enumeração não suportados não devem ser aceitos silenciosamente. Validar todos os valores de uma escrita múltipla antes de aplicar; política determinística proposta cuja semântica no equipamento real precisa ser verificada.
 
-### Encoding and access
+### Codificação e acesso
 
-Decode signed values as two's complement. For scaled numeric quantities:
+Decodificar valores com sinal em complemento de dois. Para grandezas numéricas escalonadas:
 
 $$
 x_{\mathrm{engineering}}=\frac{x_{\mathrm{raw}}}{S}
 $$
 
-where $S$ is the scale factor. Enumerations, bitfields and normalized network words are exceptions.
+onde $S$ é o fator de escala. Enumerações, campos de bits e palavras normalizadas de rede são exceções.
 
-| Access | Meaning |
+| Acesso | Significado |
 | --- | --- |
-| R | Read-only |
-| W | Read/write |
-| C | Configurable when stopped |
-| N | Writable only by the appropriate network |
+| R | Somente leitura |
+| W | Leitura/escrita |
+| C | Configurável com motor parado |
+| N | Escrita apenas pela rede apropriada |
 
-Defaults are expressed in engineering units unless noted. A dash denotes a computed value.
+Padrões em unidades de engenharia, salvo indicação. Traço indica valor calculado.
 
-## Telemetry
+## Telemetria
 
-| Parameter | Meaning | Access | Scale |
+| Parâmetro | Significado | Acesso | Escala |
 | --- | --- | --- | --- |
-| `P0001` | Speed reference (fixed factory display scale) | R | 10 |
-| `P0002` | Output speed (fixed factory display scale) | R | 10 |
-| `P0003` | Motor current A | R | 10 |
-| `P0004` | DC link V | R | 1 |
-| `P0005` | Output frequency Hz | R | 10 |
-| `P0006` | Drive state | R | enum |
-| `P0007` | Output voltage V | R | 1 |
-| `P0009` | Motor torque % | R | 10 signed |
-| `P0010` | Output power kW | R | 10 |
-| `P0011` | Power factor | R | 100 signed |
-| `P0012` | DI state | R | bits |
-| `P0013` | DO state | R | bits |
+| `P0001` | Referência de velocidade (escala fixa de fábrica) | R | 10 |
+| `P0002` | Velocidade de saída (escala fixa de fábrica) | R | 10 |
+| `P0003` | Corrente do motor A | R | 10 |
+| `P0004` | Link DC V | R | 1 |
+| `P0005` | Frequência de saída Hz | R | 10 |
+| `P0006` | Estado do inversor | R | enumeração |
+| `P0007` | Tensão de saída V | R | 1 |
+| `P0009` | Torque do motor % | R | 10 com sinal |
+| `P0010` | Potência de saída kW | R | 10 |
+| `P0011` | Fator de potência | R | 100 com sinal |
+| `P0012` | Estado DI | R | bits |
+| `P0013` | Estado DO | R | bits |
 | `P0014` | AO1 % | R | 10 |
-| `P0018` | AI1 % | R | 10 signed |
-| `P0043` | Enabled time h | R | 10 |
-| `P0044` | Output energy kWh | R | 1 |
-| `P0048` | Current alarm | R | code |
-| `P0049` | Current fault | R | code |
-| `P0050` | Last fault | R | code |
+| `P0018` | AI1 % | R | 10 com sinal |
+| `P0043` | Tempo habilitado h | R | 10 |
+| `P0044` | Energia de saída kWh | R | 1 |
+| `P0048` | Alarme atual | R | código |
+| `P0049` | Falha atual | R | código |
+| `P0050` | Última falha | R | código |
 
-P0006 implemented states: 0 Ready, 1 Run, 2 Undervoltage, 3 Fault, 5 Configuration. Other states outside scope. P0001/P0002 use fixed factory display scale: raw 600 at nominal frequency (P0403); P0208–P0210 are not implemented. Verify exact power semantics on hardware.
+Estados P0006 implementados: 0 pronto, 1 operação, 2 subtensão, 3 falha, 5 configuração. Demais fora do escopo. P0001/P0002 usam escala fixa de fábrica: bruto 600 na frequência nominal (P0403); P0208–P0210 não implementados. Verificar semântica exata da potência em hardware.
 
-## Motion and motor
+## Movimento e motor
 
-| Parameter | Meaning | Access | Default | Scale / range |
+| Parâmetro | Significado | Acesso | Padrão | Escala / faixa |
 | --- | --- | --- | --- | --- |
-| `P0100` | Acceleration | W | 10 s | 10; 0.1–999 s |
-| `P0101` | Deceleration | W | 10 s | same |
-| `P0102` | Second acceleration | W | 10 s | same |
-| `P0103` | Second deceleration | W | 10 s | same |
-| `P0105` | Ramp selection | W | 2 | 0 first, 1 second, 2 DI, 3 serial, 5 network |
-| `P0121` | HMI reference | W | 3 Hz | 10; 0–500 Hz |
-| `P0122` | JOG reference | W | 5 Hz | 10 signed; −500–500 Hz |
-| `P0133` | Minimum speed | W | 3 Hz | 10; 0–500 Hz |
-| `P0134` | Maximum speed | W | 66 Hz | 10; 0–500 Hz |
-| `P0399` | Motor efficiency | C | 80% proposed | 10; 50.0–99.9% |
-| `P0400` | Rated voltage | C | 220 V proposed | 1; 200–600 V |
-| `P0401` | Rated current | C | 3.5 A proposed | 10; 0–400 A |
-| `P0402` | Rated speed | C | 1720 rpm proposed | 1; 0–30000 rpm |
-| `P0403` | Rated frequency | C | 60 Hz proposed | 1; 0–500 Hz |
-| `P0404` | Rated power | C | 5 (0.75 kW) | WEG enum 0–27 |
-| `P0407` | Rated power factor | C | 0.80 proposed | 100; 0.50–0.99 |
+| `P0100` | Aceleração | W | 10 s | 10; 0.1–999 s |
+| `P0101` | Desaceleração | W | 10 s | igual |
+| `P0102` | Segunda aceleração | W | 10 s | igual |
+| `P0103` | Segunda desaceleração | W | 10 s | igual |
+| `P0105` | Seleção de rampa | W | 2 | 0 primeira, 1 segunda, 2 DI, 3 serial, 5 rede |
+| `P0121` | Referência IHM | W | 3 Hz | 10; 0–500 Hz |
+| `P0122` | Referência JOG | W | 5 Hz | 10 com sinal; −500–500 Hz |
+| `P0133` | Velocidade mínima | W | 3 Hz | 10; 0–500 Hz |
+| `P0134` | Velocidade máxima | W | 66 Hz | 10; 0–500 Hz |
+| `P0399` | Rendimento do motor | C | 80% proposto | 10; 50.0–99.9% |
+| `P0400` | Tensão nominal | C | 220 V proposto | 1; 200–600 V |
+| `P0401` | Corrente nominal | C | 3.5 A proposto | 10; 0–400 A |
+| `P0402` | Rotação nominal | C | 1720 rpm proposto | 1; 0–30000 rpm |
+| `P0403` | Frequência nominal | C | 60 Hz proposto | 1; 0–500 Hz |
+| `P0404` | Potência nominal | C | 5 (0.75 kW) | enumeração WEG 0–27 |
+| `P0407` | Fator de potência nominal | C | 0.80 proposto | 100; 0.50–0.99 |
 
-Motor values are representative, not universal factory settings; four poles fixed for initial model. Encoding follows the programming manual, pp. 0-14–0-15. Cross-parameter physical validity remains a model requirement.
+Valores representativos, não padrões universais de fábrica; quatro polos fixos no modelo inicial. Codificação segue manual de programação, pp. 0-14–0-15. Validade física entre parâmetros permanece requisito.
 
-## Command sources (C)
+## Fontes de comando (C)
 
-| Parameter | Factory | Supported option codes |
+| Parâmetro | Fábrica | Códigos de opção suportados |
 | --- | --- | --- |
-| `P0220` LOC/REM | 2 | 0 fixed LOC; 1 fixed REM; 2/3 HMI initial LOC/REM; 4 DI; 5/6 serial initial LOC/REM; 9/10 Ethernet initial LOC/REM |
-| `P0221` local reference | 0 | 0 HMI, 1 AI1, 9 serial, 11 Ethernet |
-| `P0222` remote reference | 1 | same |
-| `P0223` local direction | 2 | 0 forward, 1 reverse, 2/3 HMI, 4 DI, 5/6 serial, 9/10 Ethernet |
-| `P0224` local run | 0 | 0 HMI, 1 DI, 2 serial, 4 Ethernet |
-| `P0225` local JOG | 1 | 0 inactive, 1 HMI, 2 DI, 3 serial, 5 Ethernet |
-| `P0226` remote direction | 4 | same as `P0223` |
-| `P0227` remote run | 1 | same as `P0224` |
-| `P0228` remote JOG | 2 | same as `P0225` |
+| `P0220` LOC/REM | 2 | 0 LOC fixo; 1 REM fixo; 2/3 IHM inicial LOC/REM; 4 DI; 5/6 serial inicial LOC/REM; 9/10 Ethernet inicial LOC/REM |
+| `P0221` referência local | 0 | 0 IHM, 1 AI1, 9 serial, 11 Ethernet |
+| `P0222` referência remota | 1 | igual |
+| `P0223` sentido local | 2 | 0 horário, 1 anti-horário, 2/3 IHM, 4 DI, 5/6 serial, 9/10 Ethernet |
+| `P0224` gira/para local | 0 | 0 IHM, 1 DI, 2 serial, 4 Ethernet |
+| `P0225` JOG local | 1 | 0 inativo, 1 IHM, 2 DI, 3 serial, 5 Ethernet |
+| `P0226` sentido remoto | 4 | igual a `P0223` |
+| `P0227` gira/para remoto | 1 | igual a `P0224` |
+| `P0228` JOG remoto | 2 | igual a `P0225` |
 
-### Network-ready presets
+### Perfis prontos para rede
 
-| Parameter | RTU Ready | TCP Ready |
+| Parâmetro | RTU Ready | TCP Ready |
 | --- | ---: | ---: |
 | `P0220` | 1 | 1 |
 | `P0222` | 9 | 11 |
@@ -122,117 +122,119 @@ Motor values are representative, not universal factory settings; four poles fixe
 | `P0228` | 3 | 5 |
 | `P0105` | 3 | 5 |
 
-Local settings retain factory values. These are simulator presets, not factory resets.
+Configurações locais mantêm valores de fábrica. São perfis do simulador, não resets de fábrica.
 
-## Virtual I/O
+O perfil DIO/AIO (`io-ready`) usa P0220=1, P0222=1, P0226=4, P0227=1, P0228=2 e P0105=0, com terminais configurados conforme o [guia da interface](desktop-ui.md).
 
-| Parameter | Meaning | Access | Default | Supported options |
+## I/O virtual
+
+| Parâmetro | Significado | Acesso | Padrão | Opções suportadas |
 | --- | --- | --- | --- | --- |
-| `P0231` | AI1 function | C | 0 | 0 reference, 1 unused |
-| `P0232` | AI1 gain | W | 1.000 | 0–9.999, scale 1000 |
-| `P0233` | AI1 signal | C | 0 | 0 normal 0–10V/20mA, 1 4–20mA, 2 reversed zero-based, 3 20–4mA |
-| `P0234` | AI1 offset % | W | 0 | ±100, scale 10 signed |
-| `P0235` | AI1 filter | W | 0 s | 0–16, scale 100 |
-| `P0251` | AO1 function | W | 2 | 0 reference, 1 unused, 2 actual speed, 5 current, 8 power, 11 torque, 18/19/20 network values |
-| `P0252` | AO1 gain | W | 1.000 | 0–9.999, scale 1000 |
-| `P0253` | AO1 signal | W | 0 | 0 0–10V, 1 0–20mA, 2 4–20mA, 3 10–0V, 4 20–0mA, 5 20–4mA |
-| `P0263–266` | DI1–4 function | C | 1/8/20/10 | 0 unused, 1 run, 2 enable, 8 direction, 9 LOC/REM, 10 JOG, 14 second ramp, 20 reset |
-| `P0275–276` | DO1–2 function | W | 13/2 | 0 unused, 2 frequency above Fx, 4 at reference, 10 remote, 11 run, 12 ready, 13 no fault, 20 `P0695`, 21 forward, 26 fault, 35 no alarm, 36 no fault/alarm, 52 reverse |
-| `P0287` | Fx hysteresis | W | 0.5 Hz | 0–10, scale 10 |
-| `P0288` | Fx threshold | W | 3 Hz | 0–500, scale 10 |
-| `P0695` | Network DO word | N | 0 | 0–31, bits 0–1 connected |
-| `P0696–698` | Network AO values | N | 0 | signed 16-bit, 32767 = 100% |
+| `P0231` | Função AI1 | C | 0 | 0 referência, 1 sem função |
+| `P0232` | Ganho AI1 | W | 1.000 | 0–9.999, escala 1000 |
+| `P0233` | Sinal AI1 | C | 0 | 0 normal 0–10V/20mA, 1 4–20mA, 2 invertido com base zero, 3 20–4mA |
+| `P0234` | Offset AI1 % | W | 0 | ±100, escala 10 com sinal |
+| `P0235` | Filtro AI1 | W | 0 s | 0–16, escala 100 |
+| `P0251` | Função AO1 | W | 2 | 0 referência, 1 sem função, 2 velocidade real, 5 corrente, 8 potência, 11 torque, 18/19/20 valores de rede |
+| `P0252` | Ganho AO1 | W | 1.000 | 0–9.999, escala 1000 |
+| `P0253` | Sinal AO1 | W | 0 | 0 0–10V, 1 0–20mA, 2 4–20mA, 3 10–0V, 4 20–0mA, 5 20–4mA |
+| `P0263–266` | Função DI1–4 | C | 1/8/20/10 | 0 sem função, 1 gira/para, 2 habilita, 8 sentido, 9 LOC/REM, 10 JOG, 14 segunda rampa, 20 reset |
+| `P0275–276` | Função DO1–2 | W | 13/2 | 0 sem função, 2 frequência acima de Fx, 4 na referência, 10 remoto, 11 em operação, 12 pronto, 13 sem falha, 20 `P0695`, 21 horário, 26 falha, 35 sem alarme, 36 sem falha/alarme, 52 anti-horário |
+| `P0287` | Histerese Fx | W | 0.5 Hz | 0–10, escala 10 |
+| `P0288` | Limiar Fx | W | 3 Hz | 0–500, escala 10 |
+| `P0695` | Palavra DO de rede | N | 0 | 0–31, bits 0–1 conectados |
+| `P0696–698` | Valores AO de rede | N | 0 | com sinal 16 bits, 32767 = 100% |
 
-AO1 function is P0251 (P0254 is AO2); Ethernet manual example contains inconsistent AO numbering. Use programming manual. Confirm analog gain/offset ordering, reference normalization and exact DO hysteresis before implementing. DI UI represents logical inputs, not NPN/PNP wiring.
+Função AO1 é P0251 (P0254 é AO2); exemplo do manual Ethernet contém numeração AO inconsistente. Usar manual de programação. Confirmar ordem de ganho/offset, normalização de referência e histerese DO exata. DI na GUI representa entradas lógicas, não ligação NPN/PNP.
 
-## Network and diagnostics
+## Rede e diagnóstico
 
-| Parameter | Meaning | Access | Default / values |
+| Parâmetro | Significado | Acesso | Padrão / valores |
 | --- | --- | --- | --- |
-| `P0308` | RTU address | C | 1; 1–247 |
+| `P0308` | Endereço RTU | C | 1; 1–247 |
 | `P0310` | Baud | C | 1; 0=9600,1=19200,2=38400 |
-| `P0311` | Serial format | C | 1; 0=8N1,1=8E1,2=8O1,3=8N2,4=8E2,5=8O2 |
-| `P0312` | Serial protocol | C | 2=RTU serial 1; only supported RTU option |
-| `P0313` | Communication error action | C | 1; 0–5 |
-| `P0314` | Serial watchdog | C | 0.0 s; 0–999 s, scale 10 |
-| `P0316` | Serial state | R | 0 inactive,1 active,2 watchdog error |
-| `P0680` | Status word | R | computed |
-| `P0681` | Actual speed normalized | R | signed 16-bit |
-| `P0682` | Serial control | N RTU | 0 |
-| `P0683` | Serial reference | N RTU | 0 |
-| `P0684` | Ethernet control | N TCP | initial 0 (simulator assumption) |
-| `P0685` | Ethernet reference | N TCP | initial 0 (simulator assumption) |
-| `P0800` | Ethernet ID | R | 1 TCP active profile, otherwise 0 |
-| `P0801` | Ethernet state | R | 0 setup,1 init,2 wait,3 idle,4 active,5 error,7 exception,8 access error |
-| `P0803` | Ethernet rate | C | 0 auto; metadata only |
-| `P0806` | TCP timeout | C | 0 disabled; provisional 0–65.5 s, scale 10 |
-| `P0810` | IP mode | C | 1 DHCP; 0 static; metadata |
-| `P0811–814` | IP octets | C | 192/168/0/14; metadata |
-| `P0815` | CIDR | C | 24; 1–31; metadata |
-| `P0816–819` | Gateway octets | C | 0/0/0/0; metadata |
-| `P0849` | Apply Ethernet config | C | 0 normal,1 apply/reinitialize simulated Ethernet; auto return 0 |
+| `P0311` | Formato serial | C | 1; 0=8N1,1=8E1,2=8O1,3=8N2,4=8E2,5=8O2 |
+| `P0312` | Protocolo serial | C | 2=RTU serial 1; única opção RTU suportada |
+| `P0313` | Ação de erro de comunicação | C | 1; 0–5 |
+| `P0314` | Watchdog serial | C | 0.0 s; 0–999 s, escala 10 |
+| `P0316` | Estado serial | R | 0 inativo,1 ativo,2 erro de watchdog |
+| `P0680` | Palavra de estado | R | calculado |
+| `P0681` | Velocidade real normalizada | R | com sinal 16 bits |
+| `P0682` | Controle serial | N RTU | 0 |
+| `P0683` | Referência serial | N RTU | 0 |
+| `P0684` | Controle Ethernet | N TCP | inicial 0 (premissa do simulador) |
+| `P0685` | Referência Ethernet | N TCP | inicial 0 (premissa do simulador) |
+| `P0800` | ID Ethernet | R | 1 perfil TCP ativo, caso contrário 0 |
+| `P0801` | Estado Ethernet | R | 0 configuração,1 inicialização,2 espera,3 ocioso,4 ativo,5 erro,7 exceção,8 erro de acesso |
+| `P0803` | Taxa Ethernet | C | 0 auto; apenas metadados |
+| `P0806` | Timeout TCP | C | 0 desabilitado; provisório 0–65.5 s, escala 10 |
+| `P0810` | Modo IP | C | 1 DHCP; 0 estático; metadados |
+| `P0811–814` | Octetos IP | C | 192/168/0/14; metadados |
+| `P0815` | CIDR | C | 24; 1–31; metadados |
+| `P0816–819` | Octetos gateway | C | 0/0/0/0; metadados |
+| `P0849` | Aplicar configuração Ethernet | C | 0 normal,1 aplicar/reiniciar Ethernet simulada; retorno automático a 0 |
 
-Actual bind address/port are application settings, not WEG registers. No host network changes. Inactive transport words are readable for diagnostics but not writable from wrong interface. Serial settings apply after response or explicit restart; confirm real device apply timing. RTU manual p.11 conflicts with p.13–14 on P0312; use option 2 per detailed table. 
+Endereço/porta reais são configurações da aplicação, não registradores WEG. Sem alterar rede do computador. Palavras do transporte inativo são legíveis para diagnóstico, mas não graváveis pela interface errada. Configurações seriais valem após resposta ou reinício explícito; confirmar momento no equipamento real. Manual RTU p.11 diverge de p.13–14 em P0312; usar opção 2 conforme tabela detalhada. 
 
-### Control word (P0682 / P0684)
+### Palavra de controle (P0682 / P0684)
 
-| Bit | Function |
+| Bit | Função |
 | ---: | --- |
-| 0 | Run |
-| 1 | General enable |
-| 2 | Direction |
+| 0 | Gira |
+| 1 | Habilitação geral |
+| 2 | Sentido |
 | 3 | JOG |
-| 4 | Remote |
-| 5 | Second ramp |
-| 6 | Quick stop |
-| 7 | Fault reset |
-| 8–15 | Reserved |
+| 4 | Remoto |
+| 5 | Segunda rampa |
+| 6 | Parada rápida |
+| 7 | Reset de falhas |
+| 8–15 | Reservado |
 
-### Status word (P0680)
+### Palavra de estado (P0680)
 
-| Bit | Function |
+| Bit | Função |
 | ---: | --- |
 | 0 | STO |
-| 1 | Run command |
-| 2 | Fire Mode (newer Ethernet manual) |
-| 3 | Reserved |
-| 4 | Quick stop |
-| 5 | Second ramp |
-| 6 | Configuration |
-| 7 | Alarm |
-| 8 | Run / ramp active |
-| 9 | General enable |
-| 10 | Forward |
+| 1 | Comando gira |
+| 2 | Fire Mode (manual Ethernet mais recente) |
+| 3 | Reservado |
+| 4 | Parada rápida |
+| 5 | Segunda rampa |
+| 6 | Configuração |
+| 7 | Alarme |
+| 8 | Operação / rampa ativa |
+| 9 | Habilitação geral |
+| 10 | Horário |
 | 11 | JOG |
-| 12 | Remote |
-| 13 | Undervoltage |
-| 14 | Automatic PID |
-| 15 | Fault |
+| 12 | Remoto |
+| 13 | Subtensão |
+| 14 | PID automático |
+| 15 | Falha |
 
-Unsupported feature bits remain zero.
+Bits de funcionalidades não suportadas permanecem zero.
 
-### Normalized speed words
+### Palavras de velocidade normalizada
 
-For reference and feedback, the signed raw value $r=8192$ corresponds to the motor nominal frequency $f_n$ (P0403).
+Para referência e realimentação, valor bruto com sinal $r=8192$ corresponde à frequência nominal $f_n$ (P0403).
 
 $$
 f=\frac{r}{8192}f_n,\qquad -32768\leq r\leq32767
 $$
 
-The direction of the reference is the sign of the reference multiplied by $+1$ when control bit 2 is set, or $-1$ otherwise.
+Sentido da referência é o sinal da referência multiplicado por $+1$ quando bit 2 de controle está ativo, ou $-1$ caso contrário.
 
-## Remaining verification gates
+## Verificações restantes
 
-- [x] P0314 default, range and scale (RTU manual p. 15).
-- [ ] Confirm P0806 unit/range on hardware; provisional 0.1 s resolution and 0–65.5 range from programming manual.
-- [x] P0001/P0002 fixed factory display scale (programming manual 5-5 and 19-1).
-- [x] Motor parameter encodings (programming manual pp. 0-14–0-15).
-- [ ] Ramp base and AO normalization.
-- [ ] Reset edge behavior and factory-profile dependencies.
-- [ ] Protocol identity fields and exact RTU/TCP exception behavior.
+- [x] P0314 padrão, faixa e escala (manual RTU p. 15).
+- [ ] Confirmar unidade/faixa P0806 em hardware; resolução provisória 0,1 s e faixa 0–65,5 do manual de programação.
+- [x] P0001/P0002 escala fixa de fábrica (manual de programação 5-5 e 19-1).
+- [x] Codificação dos parâmetros do motor (manual de programação pp. 0-14–0-15).
+- [ ] Base de rampa e normalização AO.
+- [ ] Comportamento da borda de reset e dependências do perfil de fábrica.
+- [ ] Campos de identificação e comportamento exato das exceções RTU/TCP.
 
-Verify against the manuals and physical tests where available. Do not mark pending fields implemented until verified. This document defines a supported subset, not all WEG parameters. At milestone 02, P0001, P0002 and P0806 are exposed with the limitations above. See the [development guide](development.md).
+Verificar com manuais e testes físicos quando disponíveis. Não marcar campos pendentes como implementados até verificar. Documento define subconjunto suportado, não todos os parâmetros WEG. Na etapa 02, P0001, P0002 e P0806 foram expostos com limitações acima. Consulte o [guia de desenvolvimento](development.md).
 
 ---
 
-[Project overview](../README.md) · [Product scope](scope.md) · [Parameter specification](parameter-specification.md) · [Behavioral model](behavioral-model.md) · [Architecture](architecture.md)
+[Visão geral](../README.md) · [Escopo](scope.md) · [Especificação de parâmetros](parameter-specification.md) · [Modelo comportamental](behavioral-model.md) · [Arquitetura](architecture.md)

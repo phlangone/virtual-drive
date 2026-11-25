@@ -1,34 +1,42 @@
 # VirtualDrive
 
-Educational desktop emulator inspired by the WEG CFW500 frequency inverter. It exposes a functional subset of the drive's parameters over real Modbus RTU or TCP connections so students can develop and test embedded firmware, PLC logic and supervisory applications without a physical drive.
+Emulador educacional para desktop inspirado no inversor de frequência WEG CFW500. Disponibiliza um subconjunto funcional dos parâmetros do inversor por conexões Modbus RTU ou TCP reais, permitindo que estudantes desenvolvam e testem firmware embarcado, lógica de CLPs e aplicações supervisórias sem um inversor físico.
 
 > [!NOTE]
-> **Development status:** Milestone 05: desktop UI implemented; RTU/TCP CI passed, GUI CI and physical validation pending. No portable executable has been released.
+> **Estado do desenvolvimento:** Etapa 06: interface gráfica e comunicação aprovadas no CI; pipeline da versão beta portátil para Windows em validação. Validação física pendente.
 
-## Capabilities and roadmap
+## Funcionalidades e planejamento
 
-- Modbus RTU over USB–RS485 or Modbus TCP over the host network (one active at a time).
-- Functional virtual I/O and fault injection.
-- Portable Windows release.
-- English and Brazilian Portuguese interface.
-- ESP32 integration examples.
+- Modbus RTU via USB–RS485 ou Modbus TCP pela rede do computador (um transporte ativo por vez).
+- Entradas e saídas virtuais funcionais e injeção de falhas.
+- Distribuição portátil para Windows.
+- Interface em português brasileiro e inglês.
+- Exemplos de integração com ESP32.
 
-## Documentation
+## Download e feedback
 
-| Document | Contents |
+- [Versões](https://github.com/phlangone/virtual-drive/releases): ZIP Windows x64 e SHA-256 quando uma versão for publicada.
+- [Relatar um erro ou sugerir uma melhoria](https://github.com/phlangone/virtual-drive/issues/new/choose).
+- [Processo de publicação](docs/release-process.md): versionamento, CI/CD, testes e triagem de feedback.
+
+## Documentação
+
+| Documento | Conteúdo |
 | --- | --- |
-| [Product scope](docs/scope.md) | Requirements, boundaries and acceptance criteria |
-| [Parameter specification](docs/parameter-specification.md) | Register map, defaults, access rules and scaling |
-| [Behavioral model](docs/behavioral-model.md) | Motor equations, drive states, I/O and faults |
-| [Software architecture](docs/architecture.md) | Components, concurrency, testing and packaging |
-| [Modbus RTU laboratory](docs/rtu-lab.md) | Serial server and physical test procedure |
-| [Modbus TCP transport](docs/tcp-transport.md) | TCP configuration, lifecycle and verification |
-| [Desktop interface](docs/desktop-ui.md) | Virtual bench, preferences and GUI architecture |
-| [Development guide](docs/development.md) | Local setup, tests and current implementation status |
+| [Escopo do produto](docs/scope.md) | Requisitos, limites e critérios de aceitação |
+| [Especificação de parâmetros](docs/parameter-specification.md) | Mapa de registradores, padrões, acesso e escalas |
+| [Modelo comportamental](docs/behavioral-model.md) | Equações do motor, estados, I/O e falhas |
+| [Arquitetura de software](docs/architecture.md) | Componentes, concorrência, testes e empacotamento |
+| [Laboratório Modbus RTU](docs/rtu-lab.md) | Servidor serial e procedimento de teste físico |
+| [Transporte Modbus TCP](docs/tcp-transport.md) | Configuração TCP, ciclo de vida e verificação |
+| [Interface gráfica](docs/desktop-ui.md) | Bancada virtual, preferências e arquitetura da GUI |
+| [Processo de publicação](docs/release-process.md) | Versionamento, CI/CD e feedback |
+| [Guia de desenvolvimento](docs/development.md) | Configuração local, testes e estado da implementação |
 
-## License
-[MIT](LICENSE). Third-party dependencies retain their respective licenses.
+## Licença
 
-## Disclaimer
+[MIT](LICENSE). As dependências de terceiros mantêm suas respectivas licenças.
 
-Independent educational project, not affiliated with or endorsed by WEG. CFW500 and WEG identify the reference product. The emulator is not a certified drive, safety system or replacement for validation on physical equipment. Numerical models are approximations.
+## Aviso
+
+Projeto educacional independente, sem vínculo ou endosso da WEG. CFW500 e WEG identificam o produto de referência. O emulador não é um inversor certificado, um sistema de segurança ou um substituto da validação em equipamento físico. Os modelos numéricos são aproximações.

@@ -1,4 +1,4 @@
-"""Bounded, lightweight QPainter trend monitor; no web view or plotting stack."""
+"""Gráfico de tendência leve e limitado com QPainter; sem web view ou pilha gráfica adicional."""
 from collections import deque
 from math import ceil, floor, log10
 
@@ -8,7 +8,7 @@ from PySide6.QtWidgets import QWidget
 
 
 def frequency_axis(values):
-    """Nice grid steps with headroom; zero remains the baseline for positive signals."""
+    """Divisões arredondadas com margem; zero permanece a base para sinais positivos."""
     lo, hi = min(0, min(values, default=0)), max(0, max(values, default=0))
     pad = max(1, (hi-lo)*0.15)
     lower = lo-pad if lo < 0 else 0

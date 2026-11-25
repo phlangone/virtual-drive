@@ -1,49 +1,49 @@
-# Modbus TCP transport
+# Transporte Modbus TCP
 
-**Milestone:** 04 — Headless TCP server
+**Etapa:** 04 — Servidor TCP sem GUI
 
-The TCP adapter uses the same parameter store and behavioral model as RTU. It does not create a second register map or change host network settings.
+O adaptador TCP usa o mesmo armazenamento de parâmetros e modelo comportamental do RTU. Não cria segundo mapa nem altera a rede do computador.
 
-## Configuration
+## Configuração
 
-| Setting | Default | Meaning |
+| Configuração | Padrão | Significado |
 | --- | --- | --- |
-| Bind address | 127.0.0.1 | Loopback only; choose an existing host IPv4 address for LAN access |
-| Port | 502 | Standard Modbus TCP port; configurable (e.g. 1502) |
-| Unit Identifier | 1 | Single configurable unit, 0–255; simulator policy, not confirmed WEG behavior |
-| Concurrent clients | 4 | Additional connections closed immediately |
-| Watchdog | Disabled | P0806, provisional 0.1 s resolution |
+| Endereço de escuta | 127.0.0.1 | Apenas loopback; escolher IPv4 existente para acesso LAN |
+| Porta | 502 | Porta padrão Modbus TCP; configurável (ex.: 1502) |
+| Unit Identifier | 1 | Unidade única configurável, 0–255; política do simulador, não comportamento WEG confirmado |
+| Clientes simultâneos | 4 | Conexões adicionais encerradas imediatamente |
+| Watchdog | Desabilitado | P0806, resolução provisória 0,1 s |
 
-Do not expose this unauthenticated protocol to the Internet. P0810–P0819 are virtual configuration metadata; never modify the PC address, routes, firewall or DHCP. P0849 resets virtual commands and communication state, not the host listener.
+Não exponha esse protocolo sem autenticação à Internet. P0810–P0819 são metadados virtuais; nunca alteram endereço, rotas, firewall ou DHCP do PC. P0849 reinicia comandos e estado virtual de comunicação, não o socket de escuta.
 
-## Headless verification
+## Verificação sem GUI
 
-From the repository root, with the editable package installed:
+Na raiz do repositório, com pacote instalado em modo editável:
 
 ```powershell
 .\.venv\Scripts\python.exe -m virtualdrive.cli --mode tcp --tcp-port 1502 --trace
 ```
 
-Port 1502 is convenient for an unprivileged local test. For a client on the same PC use 127.0.0.1, port 1502, unit ID 1. For an external client explicitly select an existing LAN IP with `--host`; the default is not externally reachable.
+Porta 1502 é conveniente para teste local sem privilégios. Cliente no mesmo PC: 127.0.0.1, porta 1502, Unit ID 1. Para cliente externo selecione explicitamente IP LAN existente com `--host`; padrão não é acessível externamente.
 
-| Parameter | Operation | Value |
+| Parâmetro | Operação | Valor |
 | --- | --- | --- |
-| P0100 | FC06 | 50 (5.0 s) |
-| P0684/P0685 | FC16 | [23, 4096] (forward run, 30 Hz) |
-| P0680/P0681 | FC03 | State and signed normalized speed |
-| P0005 | FC03 | Frequency, scale 10 |
-| P0684 | FC06 | 22 (ramp stop) |
+| P0100 | FC06 | 50 (5,0 s) |
+| P0684/P0685 | FC16 | [23, 4096] (giro horário, 30 Hz) |
+| P0680/P0681 | FC03 | Estado e velocidade normalizada com sinal |
+| P0005 | FC03 | Frequência, escala 10 |
+| P0684 | FC06 | 22 (parada por rampa) |
 
-RTU uses P0682/P0683; TCP uses P0684/P0685. Writes from the inactive transport are rejected. FC03, FC06, FC16 and FC43/MEI 14 use the shared bridge. The server accepts a single configured unit ID; nonmatching requests are ignored. Broadcast writes are disabled.
+RTU usa P0682/P0683; TCP usa P0684/P0685. Escritas do transporte inativo são rejeitadas. FC03, FC06, FC16 e FC43/MEI 14 usam ponte compartilhada. Servidor aceita um Unit ID configurado; requisições divergentes são ignoradas. Escritas broadcast desabilitadas.
 
-## Lifecycle and diagnostics
+## Ciclo de vida e diagnóstico
 
-Both adapters share a single owner-loop runtime, model tick, bounded byte trace, pause/resume and ownership guard. Stop the active adapter before opening another. The TCP adapter exposes a client count and a method to disconnect all current clients without closing the listener. Pause discards requests without refreshing the watchdog.
+Adaptadores compartilham loop proprietário, tick, captura limitada de bytes, pausa/retomada e controle de exclusividade. Pare adaptador ativo antes de abrir outro. Adaptador TCP expõe contagem de clientes e método para desconectar todos sem fechar escuta. Pausa descarta requisições sem atualizar watchdog.
 
-The four-client limit uses the connection factory hook of pinned PyModbus 3.11.4. This is a version-specific integration point covered by wire tests; revalidate when upgrading. Modbus framing and encoding remain PyModbus responsibilities.
+Limite de quatro clientes usa ponto de extensão da fábrica de conexões do PyModbus 3.11.4 fixado. Integração específica da versão coberta por testes de comunicação; revalidar ao atualizar. Enquadramento e codificação continuam responsabilidade do PyModbus.
 
-## Verification boundaries
+## Limites da verificação
 
-The test suite covers TCP MBAP requests on Windows and Linux, identity, exceptions, client admission/reuse, shared data, watchdog and adapter exclusivity. Actual LAN hardware and the CFW500 Unit Identifier semantics are not yet validated. USB-direct/RS485/Wi-Fi firmware laboratories will be developed separately.
+Testes cobrem requisições TCP MBAP no Windows/Linux, identificação, exceções, admissão/reutilização de clientes, dados compartilhados, watchdog e exclusividade. Hardware LAN real e semântica Unit Identifier do CFW500 ainda não validados. Laboratórios de firmware USB direto/RS485/Wi-Fi serão desenvolvidos separadamente.
 
-[Development guide](development.md) · [Architecture](architecture.md)
+[Guia de desenvolvimento](development.md) · [Arquitetura](architecture.md)

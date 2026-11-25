@@ -1,4 +1,4 @@
-"""RTU frames over a Linux pseudo-terminal, without external hardware."""
+"""Quadros RTU por pseudoterminal Linux, sem hardware externo."""
 import asyncio
 import os
 import sys
@@ -41,7 +41,7 @@ def test_serial_wire_roundtrip():
         master, slave = pty.openpty()
         os.set_blocking(master, False)
         drive = DriveModel(Preset.RTU_READY)
-        # Pseudo-terminals do not emulate electrical parity or RS485.
+        # Pseudoterminais não emulam paridade elétrica nem RS485.
         drive.write_engineering(311, 0)
         adapter = RtuAdapter(drive, os.ttyname(slave))
         try:

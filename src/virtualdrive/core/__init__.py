@@ -1,1 +1,1 @@
-"""Protocol-independent parameter infrastructure."""
+"""Infraestrutura central de parâmetros e armazenamento."""

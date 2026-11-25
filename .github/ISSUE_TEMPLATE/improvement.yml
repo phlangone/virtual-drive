@@ -1,0 +1,24 @@
+name: Sugestão de melhoria
+description: Sugira uma funcionalidade, melhoria de usabilidade ou de ensino.
+title: "[Melhoria]: "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problema ou caso de uso
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Melhoria sugerida
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Comportamento esperado
+  - type: input
+    id: version
+    attributes:
+      label: Versão

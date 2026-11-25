@@ -1,62 +1,62 @@
-# Product scope
+# Escopo do produto
 
-**Target release:** v1.0 · **Status:** Design baseline
+**Versão-alvo:** v1.0 · **Estado:** Base de projeto
 
-## Objective
+## Objetivo
 
-Provide an easy-to-download educational slave/server emulator for the CFW500, prioritizing network integration rather than electrical fidelity. A representative drive and I/O configuration is sufficient; no commercial part number or exact plug-in hardware is required.
+Disponibilizar um emulador educacional escravo/servidor do CFW500, de fácil download, priorizando integração em rede em vez de fidelidade elétrica. Uma configuração representativa do inversor e de I/O é suficiente; não é necessário um código comercial de produto nem um módulo plug-in específico.
 
-## Required capabilities
+## Funcionalidades exigidas
 
-- Modbus RTU over host serial port and USB–RS485 adapter; Modbus TCP over host IP network. Only one transport active at a time. No custom protocol stack.
-- Read/write supported parameters at documented zero-based holding-register addresses; enforce access rules, ranges, scaling and source selection.
-- Start/stop, general enable, direction, JOG, first/second ramp, limits, local/remote, fault reset; quick stop subject to supported V/f semantics.
-- Representative 1 cv induction motor; deterministic simplified electrical/mechanical telemetry, adjustable load, accumulated energy and operating time.
-- Four DI, two DO, one AI and one AO; functional configurable routing, not decorative indicators.
-- Manual fault/alarm injection, real response interruption and automatic communication watchdog; independent diagnostics.
-- Factory Default profile (documented defaults plus representative motor data), RTU Ready and TCP Ready profiles (explicit overrides).
-- Desktop parameter editor, monitoring, virtual terminals, configuration and RX/TX log. English (en-US) and Brazilian Portuguese (pt-BR).
-- Portable Windows distribution with bundled runtime; no Python/Qt installation expected. Serial adapter driver may be required. Linux/macOS later.
-- Automated tests and ESP32 integration examples. MIT project license; dependency license compliance required.
+- Modbus RTU pela porta serial do computador e adaptador USB–RS485; Modbus TCP pela rede IP. Apenas um transporte ativo por vez. Sem pilha de protocolo própria.
+- Leitura/escrita dos parâmetros suportados nos endereços documentados de holding registers, com base zero; respeitar acesso, faixas, escalas e seleção de fontes.
+- Gira/para, habilitação geral, sentido, JOG, primeira/segunda rampa, limites, local/remoto e reset; parada rápida sujeita à semântica V/f suportada.
+- Motor de indução representativo de 1 cv; telemetria elétrica e mecânica simplificada e determinística, carga ajustável, energia e tempo de operação acumulados.
+- Quatro DI, duas DO, uma AI e uma AO; roteamento configurável funcional, não apenas indicadores decorativos.
+- Injeção manual de falhas/alarmes, interrupção real de respostas e watchdog automático de comunicação; diagnóstico independente.
+- Perfil de fábrica (padrões documentados e dados representativos do motor), perfis DIO/AIO, RTU e TCP (sobrescritas explícitas).
+- Editor de parâmetros, monitoramento, terminais virtuais, configuração e registro RX/TX em aplicação desktop. Inglês (en-US) e português brasileiro (pt-BR).
+- Distribuição portátil Windows com ambiente de execução incorporado; não exige instalação de Python/Qt. Pode exigir driver do adaptador serial. Linux/macOS futuramente.
+- Testes automatizados e exemplos de integração ESP32. Licença MIT do projeto; conformidade com licenças das dependências.
 
-## Network policy
+## Política de rede
 
-| Setting | Requirement |
+| Configuração | Requisito |
 | --- | --- |
-| Default bind address | Loopback; LAN access explicitly selected |
-| TCP port | 502 by default; configurable alternative |
-| Concurrent TCP clients | Up to four |
-| Virtual Ethernet settings | Metadata where retained; not a second interface |
-| Internet exposure | Disabled by default |
+| Endereço de escuta padrão | Loopback; acesso LAN escolhido explicitamente |
+| Porta TCP | 502 por padrão; alternativa configurável |
+| Clientes TCP simultâneos | Até quatro |
+| Configurações Ethernet virtuais | Metadados quando mantidos; não constituem segunda interface |
+| Exposição à Internet | Desabilitada por padrão |
 
 > [!IMPORTANT]
-> Never change host IP, DHCP, gateway, routing, firewall or NIC settings.
+> Nunca alterar IP, DHCP, gateway, roteamento, firewall ou configurações da interface de rede do computador.
 
-## Exclusions
+## Exclusões
 
-PROFIBUS, PROFINET, EtherNet/IP, SoftPLC, PID, vector control, PWM, electrical switching, safety functions, detailed motor physics, web server, Wokwi integration and FPGA HIL are not v1 requirements.
+PROFIBUS, PROFINET, EtherNet/IP, SoftPLC, PID, controle vetorial, PWM, chaveamento elétrico, funções de segurança, física detalhada do motor, servidor web, integração Wokwi e HIL com FPGA não são requisitos da v1.
 
-## Acceptance
+## Aceitação
 
-- [ ] A physical ESP32 master can read, command and monitor the drive over RS485.
-- [ ] The equivalent TCP workflow uses the Ethernet command registers.
-- [ ] Invalid writes return appropriate exceptions.
-- [ ] Source selections and virtual I/O change actual drive behavior.
-- [ ] Communication interruption triggers the configured watchdog.
-- [ ] The portable build runs on a clean Windows machine.
+- [ ] Mestre ESP32 físico consegue ler, comandar e monitorar o inversor via RS485.
+- [ ] Fluxo TCP equivalente utiliza os registradores de comando Ethernet.
+- [ ] Escritas inválidas retornam exceções apropriadas.
+- [ ] Seleção de fontes e I/O virtual alteram o comportamento efetivo do inversor.
+- [ ] Interrupção de comunicação dispara o watchdog configurado.
+- [ ] Pacote portátil executa em uma máquina Windows limpa.
 
-Physical drive comparison is desirable; it has not been completed.
+A comparação com inversor físico é desejável, mas ainda não foi concluída.
 
-## References
+## Referências
 
-| WEG manual | Document | Date |
+| Manual WEG | Documento | Data |
 | --- | --- | --- |
-| CFW500 Programming Manual V3.9X | 10006739493/09 | May 2024 |
-| Modbus RTU | 10001316347/03 | March 2022 |
-| Ethernet | 10003256298/03 | June 2025 |
+| Manual de programação CFW500 V3.9X | 10006739493/09 | Maio de 2024 |
+| Modbus RTU | 10001316347/03 | Março de 2022 |
+| Ethernet | 10003256298/03 | Junho de 2025 |
 
-Manuals are reference material and are not redistributed under the project license.
+Os manuais são material de referência e não são redistribuídos sob a licença do projeto.
 
 ---
 
-[Project overview](../README.md) · [Product scope](scope.md) · [Parameter specification](parameter-specification.md) · [Behavioral model](behavioral-model.md) · [Architecture](architecture.md)
+[Visão geral](../README.md) · [Escopo](scope.md) · [Parâmetros](parameter-specification.md) · [Modelo comportamental](behavioral-model.md) · [Arquitetura](architecture.md)

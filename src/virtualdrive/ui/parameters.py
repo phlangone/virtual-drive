@@ -1,4 +1,4 @@
-"""Searchable catalog with explicit engineering-unit edits."""
+"""Catálogo pesquisável com edições explícitas em unidades de engenharia."""
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLineEdit, QComboBox, QPushButton,
@@ -55,7 +55,7 @@ class Parameters(QWidget):
         h.setDefaultAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         for column,width in ((0,100),(1,340),(2,240),(3,80),(4,155),(5,85)):
             self.table.setColumnWidth(column,width)
-        # Keep description compact even on maximized windows; all columns are resizable.
+        # Manter descrição compacta mesmo em janelas maximizadas; todas as colunas são redimensionáveis.
         h.setStretchLastSection(False)
         v.addWidget(self.table,1)
         self.details = QLabel()

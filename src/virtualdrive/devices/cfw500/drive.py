@@ -1,4 +1,4 @@
-"""Headless CFW500 behavioral model. All calls belong to one owner thread."""
+"""Modelo comportamental CFW500 sem GUI. Todas as chamadas pertencem a uma única thread."""
 from math import copysign, isfinite, sqrt
 from collections.abc import Iterable
 
@@ -10,10 +10,10 @@ from .presets import Preset, new_store
 
 
 class DriveModel:
-    """Deterministic model; tick seconds explicitly, without sleeping.
+    """Modelo determinístico; avançar segundos explicitamente, sem espera.
 
-    Transport adapters must use write_raw and notify_telegram, not mutate
-    the store directly. The store remains available for reads and tests.
+    Adaptadores de transporte devem usar write_raw e notify_telegram, sem alterar
+    o armazenamento diretamente. Ele permanece disponível para leituras e testes.
     """
     def __init__(self, preset: Preset = Preset.FACTORY):
         self.store = new_store(preset)
@@ -115,7 +115,7 @@ class DriveModel:
         self.tick(0)
 
     def notify_telegram(self, source):
-        """Call only for a valid addressed telegram; never for dropped traffic."""
+        """Chamar apenas para telegrama válido endereçado; nunca para tráfego descartado."""
         if source is not self.transport or source is None:
             return False
         self._last_telegram = self.time
@@ -141,7 +141,7 @@ class DriveModel:
         self.tick(0)
 
     def reset_fault(self):
-        """HMI reset request; processed by the next tick."""
+        """Solicitação de reset pela IHM; processada no próximo tick."""
         self._hmi_reset = True
 
     def _latch_fault(self, code):
@@ -187,8 +187,8 @@ class DriveModel:
             if direction_select in (2, 3):
                 self.hmi_forward = direction_select == 2
             self._direction_selection = direction_select
-        # Positive/negative network reference combines with the direction bit.
-        # Factory analog dead zone inactive (P0230 = 0): 0% maps to minimum.
+        # Referência de rede positiva/negativa combina com o bit de sentido.
+        # Zona morta analógica de fábrica inativa (P0230 = 0): 0% corresponde ao mínimo.
         ai = self.io.ai_percent / 100
         minimum, maximum = self._v(133), self._v(134)
         ai_ref = copysign(minimum + abs(ai)*(maximum-minimum), ai)
@@ -235,9 +235,9 @@ class DriveModel:
             return
         word = self._raw(addr)
         if action == 1:
-            word &= ~9  # ramp stop, including JOG
+            word &= ~9  # parada por rampa, incluindo JOG
         elif action == 2:
-            word &= ~11  # general disable, run, JOG
+            word &= ~11  # desabilitação geral, gira, JOG
         elif action in (3, 4):
             self._local_override = True
             word &= ~16
@@ -256,7 +256,7 @@ class DriveModel:
         acc = self._v(102 if second else 100)
         dec = self._v(103 if second else 101)
         current = self.frequency
-        # Consume deceleration time before accelerating across zero.
+        # Consumir o tempo de desaceleração antes de acelerar no sentido oposto.
         if current * target < 0:
             time_to_zero = abs(current)*dec/maximum
             if dt < time_to_zero:
@@ -285,7 +285,7 @@ class DriveModel:
         commands = self._commands(di, ratings)
         self._watchdog(commands)
         ref, forward, run, enable, jog, second, quick, reset, _ = self._commands(di, ratings)
-        # Reset only on an edge and only once the cause has disappeared.
+        # Reset apenas na borda e após desaparecer a causa.
         reset_edge = reset and not self._reset_previous
         self._reset_previous = reset
         self._hmi_reset = False
@@ -335,7 +335,7 @@ class DriveModel:
                           self.fault, self.alarm, direction,
                           self._raw(695) if self.transport else 0)
         ao_option = self._i(251)
-        # Inverter nominal current and voltage are represented by the motor ratings.
+        # Corrente e tensão nominais do inversor são representadas pelos dados do motor.
         fractions = {0: abs(self.reference)/max(maximum, 1e-9),
                      1: 0, 2: abs(self.frequency)/max(maximum, 1e-9),
                      5: self.motor.current/max(2*ratings.current, 1e-9),

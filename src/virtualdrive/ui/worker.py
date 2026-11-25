@@ -1,4 +1,4 @@
-"""Bridge Qt signals to the single simulation/communication asyncio thread."""
+"""Ponte de sinais Qt para a thread asyncio única de simulação e comunicação."""
 import asyncio
 import threading
 from time import monotonic

@@ -1,4 +1,4 @@
-"""Bounded traffic capture, status/control bits and session fault history."""
+"""Captura limitada de tráfego, bits de estado/controle e histórico de falhas da sessão."""
 from collections import deque
 from PySide6.QtWidgets import (
     QWidget,QVBoxLayout,QHBoxLayout,QLabel,QPushButton,QPlainTextEdit,

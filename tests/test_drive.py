@@ -1,4 +1,4 @@
-"""Headless acceptance tests for the representative drive model."""
+"""Testes de aceitação sem GUI do modelo representativo do inversor."""
 import pytest
 
 from virtualdrive.core.parameters import IllegalValue, Source
@@ -160,7 +160,7 @@ def test_watchdog_and_recovery(preset, timeout, alarm, fault):
     d.write_engineering(timeout, 1)
     run(d)
     advance(d, 2)
-    assert d.alarm == 0  # not armed until a valid telegram
+    assert d.alarm == 0  # não armado até receber telegrama válido
     d.notify_telegram(d.transport)
     advance(d, 1.1)
     assert d.alarm == alarm
@@ -211,7 +211,7 @@ def test_exclusive_transport_and_ethernet_status():
     d = DriveModel(Preset.TCP_READY)
     d.notify_telegram(Source.TCP)
     d.tick(0)
-    assert d.store.read_raw(801) == [4]  # watchdog disabled by default
+    assert d.store.read_raw(801) == [4]  # watchdog desabilitado por padrão
     with pytest.raises(IllegalValue):
         d.write_raw(682, [23, 4096], source=Source.RTU)
     run(d)
