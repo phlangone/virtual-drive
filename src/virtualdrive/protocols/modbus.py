@@ -6,6 +6,7 @@ from pymodbus.exceptions import NoSuchIdException
 from pymodbus.pdu import ExceptionResponse, ModbusPDU
 from pymodbus.pdu.device import ModbusDeviceIdentification
 
+from virtualdrive import __version__
 from virtualdrive.core.parameters import ParameterError, Source
 
 
@@ -87,6 +88,6 @@ def device_identity():
     identity = ModbusDeviceIdentification()
     identity.VendorName = "VirtualDrive"
     identity.ProductCode = "CFW500-EMU"
-    identity.MajorMinorRevision = "0.1.0"
+    identity.MajorMinorRevision = __version__
     identity.ProductName = "Independent CFW500 educational emulator"
     return identity

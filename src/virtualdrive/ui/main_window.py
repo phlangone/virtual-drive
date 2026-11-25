@@ -6,6 +6,7 @@ from PySide6.QtWidgets import (
     QMessageBox,QSizePolicy,
 )
 
+from virtualdrive import __version__
 from .worker import Worker
 from .theme import apply_theme
 from .workspace import Workspace
@@ -90,7 +91,7 @@ class MainWindow(QMainWindow):
         if not hasattr(self,"status_label"):
             self.status_label=QLabel()
             self.statusBar().addPermanentWidget(self.status_label,1)
-            self.statusBar().addPermanentWidget(QLabel("VirtualDrive · 0.1.0"))
+            self.statusBar().addPermanentWidget(QLabel(f"VirtualDrive · {__version__}"))
         self.status_label.setText(self.t("Starting simulation…","Iniciando simulação…"))
         if self.snapshot:
             self.update_snapshot(self.snapshot)
