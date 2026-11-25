@@ -221,7 +221,8 @@ class Workspace(QWidget):
         self.ai_unit.currentTextChanged.connect(self.ai_unit_changed)
         self.ai.editingFinished.connect(self.send_ai)
         airow = QHBoxLayout()
-        airow.addWidget(QLabel("AI1"))
+        self.ai_label = QLabel("AI1")
+        airow.addWidget(self.ai_label)
         airow.addWidget(self.ai)
         airow.addWidget(self.ai_unit)
         self.ai_processed = QLabel("0.0 %")
@@ -311,11 +312,12 @@ class Workspace(QWidget):
             value.setText(f"{n:.{precision}f} {unit}".strip())
         self.trend.add(s)
         for i, w in enumerate(self.di):
-            w.setText(f"DI{i+1} · "+enum_label(263+i,int(float(values[263+i][0])),self.window.pt))
+            w.setToolTip(f"P{263+i:04d} · "+enum_label(263+i,int(float(values[263+i][0])),self.window.pt))
             with QSignalBlocker(w):
                 w.setChecked(s.di[i])
         for i,w in enumerate(self.do):
-            w.setText(f"DO{i+1} · "+enum_label(275+i,int(float(values[275+i][0])),self.window.pt)+(" · ON" if s.do[i] else " · OFF"))
+            w.setText(f"DO{i+1} · "+("ON" if s.do[i] else "OFF"))
+            w.setToolTip(f"P{275+i:04d} · "+enum_label(275+i,int(float(values[275+i][0])),self.window.pt))
             w.setStyleSheet("color: #32845a; font-weight: 600" if s.do[i] else "")
         if not self.ai.hasFocus() and not self.ai_unit.hasFocus():
             with QSignalBlocker(self.ai_unit), QSignalBlocker(self.ai):
@@ -323,7 +325,9 @@ class Workspace(QWidget):
                 self.ai.setMaximum(10 if s.ai[1]=="V" else 20)
                 self.ai.setValue(s.ai[0])
         self.ai_processed.setText(f"{s.ai[2]:.1f} %")
-        self.ao.setText(f"AO1 · {enum_label(251,int(float(values[251][0])),self.window.pt)}: {s.ao[0]:.2f} {s.ao[1]} ({s.ao[2]:.1f} %)")
+        self.ai_label.setToolTip("P0231 · "+enum_label(231,int(float(values[231][0])),self.window.pt))
+        self.ao.setText(f"AO1: {s.ao[0]:.2f} {s.ao[1]} ({s.ao[2]:.1f} %)")
+        self.ao.setToolTip("P0251 · "+enum_label(251,int(float(values[251][0])),self.window.pt))
         sync(self.load,round(s.load*100))
         sync(self.supply,s.supply)
         parts=[]

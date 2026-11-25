@@ -17,6 +17,8 @@ A compact desktop bench with a stylized, functional CFW500-inspired HMI, live mo
 
 The trend uses signed frequency/reference on the left axis and current on the right axis. Automatic frequency scaling adds at least 15% headroom above positive peaks and below negative peaks (minimum 1 Hz), with rounded grid ticks. Its bounded history is sampled approximately every 100 ms. The model remains deterministic and continues to run at approximately 20 ms integration steps.
 
+Terminal labels in the workspace remain neutral (DI1–DI4, DO1–DO2, AI1, AO1). Hover over a terminal to see its currently configured function and parameter number; the visible label is independent of the selected preset.
+
 ## Other pages
 
 - **Parameters:** all catalog entries, group/search filter, engineering value and raw word, access, supported enum choices, ranges and manual references. Explicit edits go through the owner loop and are rejected if not permitted.

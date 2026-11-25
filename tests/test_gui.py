@@ -60,6 +60,10 @@ def test_window_navigation_and_controls(app,tmp_path):
         assert window.workspace.start.isEnabled()
         window.workspace.start.click()
         assert fake.calls[-1]==("hmi","run",True)
+        assert [w.text() for w in window.workspace.di]==["DI1","DI2","DI3","DI4"]
+        assert window.workspace.do[0].text()=="DO1 · ON"
+        assert window.workspace.ao.text().startswith("AO1:")
+        assert window.workspace.di[0].toolTip().startswith("P0263")
         window.workspace.di[0].click()
         assert fake.calls[-1]==("di",1,True)
         window.parameters.search.setText("P0100")
