@@ -1,4 +1,4 @@
-"""Application session: model and transport lifecycle, independent of Qt."""
+"""Sessão da aplicação: ciclo de vida do modelo e transporte, independente do Qt."""
 import asyncio
 from dataclasses import dataclass
 from time import monotonic
@@ -42,7 +42,7 @@ class Snapshot:
 
 
 class Session:
-    """Called exclusively on one asyncio owner loop, never by a GUI widget."""
+    """Chamado exclusivamente em um loop proprietário asyncio, nunca por widget da GUI."""
     def __init__(self):
         self.preset = Preset.FACTORY
         self.drive = DriveModel(self.preset)

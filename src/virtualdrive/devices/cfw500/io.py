@@ -1,4 +1,4 @@
-"""Logical terminals and analog signal conditioning."""
+"""Terminais lógicos e condicionamento de sinal analógico."""
 from math import exp, isfinite
 
 from .motor import clamp
@@ -43,13 +43,13 @@ class VirtualIO:
         return sum(int(active) << i for i, active in enumerate(self.do))
 
     def signals(self, functions):
-        # Multiple assignments use logical OR in this educational model.
+        # Atribuições múltiplas usam OU lógico neste modelo educacional.
         return {function: any(active for active, f in zip(self._di, functions)
                               if f == function) for function in functions}
 
     def update_ai(self, dt, mode, gain, offset, filter_time):
         if mode in (1, 3):
-            # Current-only mode. Treat a mismatched signal as zero input.
+            # Modo exclusivo de corrente. Sinal incompatível é tratado como entrada zero.
             signal = self._ai_value if self._ai_unit == "mA" else 0.0
             fraction = clamp((signal-4)/16, 0, 1)
         else:
@@ -87,7 +87,7 @@ class VirtualIO:
 
     def update_ao(self, fraction, gain, mode):
         ratio = clamp(fraction * gain, 0, 1)
-        # Percentage represents the commanded fraction, before electrical inversion.
+        # Percentual representa fração comandada, antes da inversão elétrica.
         self.ao_percent = 100*ratio
         lo, hi, unit = (
             (0, 10, "V"), (0, 20, "mA"), (4, 20, "mA"),

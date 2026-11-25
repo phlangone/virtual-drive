@@ -57,7 +57,7 @@ Padrões em unidades de engenharia, salvo indicação. Traço indica valor calcu
 | `P0003` | Corrente do motor A | R | 10 |
 | `P0004` | Link DC V | R | 1 |
 | `P0005` | Frequência de saída Hz | R | 10 |
-| `P0006` | Estado do inversor | R | enum |
+| `P0006` | Estado do inversor | R | enumeração |
 | `P0007` | Tensão de saída V | R | 1 |
 | `P0009` | Torque do motor % | R | 10 com sinal |
 | `P0010` | Potência de saída kW | R | 10 |
@@ -143,7 +143,7 @@ Configurações locais mantêm valores de fábrica. São perfis do simulador, n�
 | `P0695` | Palavra DO de rede | N | 0 | 0–31, bits 0–1 conectados |
 | `P0696–698` | Valores AO de rede | N | 0 | com sinal 16 bits, 32767 = 100% |
 
-Função AO1 is P0251 (P0254 is AO2); Ethernet manual example contains inconsistent AO numbering. Use programming manual. Confirm analog gain/offset ordering, reference normalization and exact DO hysteresis before implementing. DI UI represents logical inputs, not NPN/PNP wiring.
+Função AO1 é P0251 (P0254 é AO2); exemplo do manual Ethernet contém numeração AO inconsistente. Usar manual de programação. Confirmar ordem de ganho/offset, normalização de referência e histerese DO exata. DI na GUI representa entradas lógicas, não ligação NPN/PNP.
 
 ## Rede e diagnóstico
 

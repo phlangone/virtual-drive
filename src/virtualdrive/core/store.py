@@ -1,4 +1,4 @@
-"""Sparse parameter store; one owner thread must serialize all access."""
+"""Armazenamento esparso de parâmetros; uma thread proprietária serializa todos os acessos."""
 from collections.abc import Iterable, Mapping
 from types import MappingProxyType
 
@@ -21,7 +21,7 @@ class ParameterStore:
         return self.definitions[address]
 
     def reset(self) -> None:
-        """Restore catalog defaults; caller controls lifecycle."""
+        """Restaurar padrões do catálogo; chamador controla o ciclo de vida."""
         self._values = {a: d.default for a, d in self.definitions.items()}
 
     def _span(self, address: int, count: int) -> list[ParameterDefinition]:
@@ -53,7 +53,7 @@ class ParameterStore:
 
     def write_raw(self, address: int, words: Iterable[int], *, source: Source,
                   stopped: bool) -> None:
-        """Validate the entire contiguous write before committing any values."""
+        """Validar toda a escrita contígua antes de confirmar valores."""
         words = tuple(words)
         definitions = self._span(address, len(words))
         staged = {}
@@ -69,7 +69,7 @@ class ParameterStore:
         self._values[address] = d.from_engineering(value)
 
     def publish(self, values: Mapping[int, int]) -> None:
-        """Model-only telemetry update, with logical (not wire) integer values."""
+        """Atualização de telemetria exclusiva do modelo, com inteiros lógicos (não brutos)."""
         staged = {}
         for address, value in values.items():
             d = self.definition(address)
