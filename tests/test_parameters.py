@@ -123,6 +123,7 @@ def test_model_publish_is_atomic(store):
 
 @pytest.mark.parametrize("preset, expected", [
     (Preset.RTU_READY, (1, 9, 5, 2, 3, 3)),
+    (Preset.IO_READY, (1, 1, 4, 1, 2, 0)),
     (Preset.TCP_READY, (1, 11, 9, 4, 5, 5)),
 ])
 def test_ready_presets(preset, expected):

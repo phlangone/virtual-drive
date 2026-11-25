@@ -1,8 +1,8 @@
 # Development guide
 
-**Milestone:** 04 — Modbus TCP
+**Milestone:** 05 — Desktop interface
 
-The headless drive responds to parameter commands and explicit simulation ticks. Headless RTU and TCP servers are available; desktop UI is not implemented yet.
+The headless drive responds to parameter commands and explicit simulation ticks. Headless RTU and TCP servers and the optional Qt Widgets desktop application are available.
 
 ## Local setup
 
@@ -14,7 +14,7 @@ py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pytest
 ```
 
-PyModbus and PySerial are installed by the project; no GUI dependencies yet.
+PyModbus and PySerial are installed by the project. For the desktop UI, install the `gui` extra: `python -m pip install -e ".[dev,gui]"`, then run `python -m virtualdrive.app`.
 
 ## Structure
 
@@ -27,6 +27,9 @@ PyModbus and PySerial are installed by the project; no GUI dependencies yet.
 | `devices/cfw500/drive.py` | State, source routing, ramps, watchdog and telemetry publication |
 | `devices/cfw500/motor.py` | Scalar V/f motor approximation |
 | `devices/cfw500/io.py` | Logical terminals and analog conditioning |
+| `controller.py` | Owner-loop application session and immutable snapshots |
+| `ui/` | Qt Widgets views, theme and signal bridge |
+| `app.py` | Desktop entry point |
 | `protocols/runtime.py` | Shared owner-loop lifecycle, tracing and mutual exclusion |
 | `protocols/rtu.py` | Serial transport |
 | `protocols/tcp.py` | TCP transport and client admission |
@@ -67,7 +70,7 @@ print(drive.store.read_raw(681))  # expected [4096]
 - Source routing, ramps, I/O, fault latching and watchdog logic are implemented in the headless model. Only an explicit valid-telegram notification arms/refreshes the watchdog; adapters will provide it.
 - RTU/TCP exclusivity is enforced by DriveModel; use its write methods rather than writing directly to its internal store.
 - Remaining simplifications: quick stop uses the normal deceleration ramp, no separate shaft coast model, supply voltage changes DC-link telemetry but does not generate automatic protection events, fixed 4-pole model, and AO current/power scales use representative motor ratings as proxies for P0295/P0296. No automatic electrical protection curves.
-- Milestone 02 CI passed (Windows and Linux workflow matrix). Milestone 03 CI passed; milestone 04 CI and physical validation remain pending.
+- Milestone 02 CI passed (Windows and Linux workflow matrix). Milestone 03 CI passed; milestone 04 CI passed (142 Linux / 141 Windows, one platform skip). Milestone 05 CI and physical validation remain pending.
 - See [RTU](rtu-lab.md) and [TCP](tcp-transport.md) for headless server configuration and verification.
 
 [Project overview](../README.md) · [Parameter specification](parameter-specification.md)

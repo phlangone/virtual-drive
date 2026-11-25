@@ -1,6 +1,6 @@
 # Software architecture
 
-**Revision:** 0.1 · **Status:** Proposed design
+**Revision:** 0.2 · **Status:** Implementation baseline through milestone 05
 
 ## Stack and constraints
 
@@ -26,10 +26,10 @@ src/virtualdrive/
   core/             # parameter store, clock, interfaces
   devices/cfw500/   # catalog, drive, motor, routing, io, faults
   protocols/        # RTU/TCP adapters, request validation, diagnostics
-  ui/               # Qt windows, models, translations
+  controller.py     # application session and immutable snapshots
+  ui/               # Qt windows, views, bilingual labels and themes
   app.py            # composition root
-tests/unit/
-tests/integration/
+tests/            # unit, wire, controller and offscreen GUI tests
 examples/esp32/
 docs/
 .github/workflows/
@@ -71,7 +71,7 @@ input setters, function routing, output snapshots; FaultManager and Watchdog mai
 
 ### `TransportAdapter`
 
-`start(config)`, `stop()`, status, request handling; exactly one active adapter; shared ParameterStore; record RX/TX and accepted valid telegrams. RTU serial settings from parameters; TCP bind address and port from host settings. TCP cap four active clients (verify library hooks, enforce or document limitation). FC43 identification clearly denotes independent emulator; verify identity fields against reference.
+`start(config)`, `stop()`, status, request handling; exactly one active adapter; shared ParameterStore; record RX/TX and accepted valid telegrams. RTU serial settings from parameters; TCP bind address and port from host settings. TCP cap four active clients, implemented using the pinned PyModbus connection hook. FC43 identification clearly denotes independent emulator; verify identity fields against reference.
 
 ### `ApplicationController`
 
@@ -84,11 +84,11 @@ parameter table with raw/engineering values, source/permission indicators, monit
 
 ## Concurrency
 
-Prefer a single owner event loop in a worker thread for model and protocol tasks; queue UI commands to owner; publish immutable snapshots via Qt signals. Serialize register transactions and ticks; use monotonic clock. Never block GUI on server I/O. PyModbus integration must demonstrate custom validation and sparse addressing, valid-frame watchdog, exception mapping and trace hooks before UI development. Avoid polling shared mutable state across threads.
+Use a single owner event loop in a worker thread for model and protocol tasks; queue UI commands to owner; publish immutable snapshots via Qt signals. Serialize register transactions and ticks; use monotonic clock. Never block GUI on server I/O. PyModbus integration must demonstrate custom validation and sparse addressing, valid-frame watchdog, exception mapping and trace hooks before UI development. Avoid polling shared mutable state across threads.
 
 ## Persistence
 
-Versioned local settings file via OS-appropriate application data directory; no administrator requirement. Save user-selected configuration separately from runtime telemetry/faults. Factory reset restores documented defaults plus representative profile; Ready presets are explicit overrides. Never alter host network settings. Default TCP loopback, user chooses LAN IP or all interfaces with warning; no automatic firewall changes.
+Qt QSettings stores user interface preferences, window geometry and host connection choices. Persistent drive parameter configurations remain deferred; runtime telemetry/faults are not persisted. Factory reset restores documented defaults plus representative profile; Ready presets are explicit overrides. Never alter host network settings. Default TCP loopback, user chooses LAN IP or all interfaces with warning; no automatic firewall changes.
 
 ## Delivery milestones
 
@@ -114,7 +114,7 @@ No certification or physical-equivalence claims.
 
 ## Open decisions
 
-Exact library versions, serial restart behavior, TCP Unit Identifier handling, FC43 identity strings, P0806 scale and model calibration are implementation gates; see parameter specification. Documentation is English; UI bilingual as approved. Future web/Wokwi adapters can reuse core but are not required now.
+PyModbus 3.11.4, PySerial 3.5 and optional PySide6 6.8.3 are pinned. Serial changes require adapter restart; FC43 identifies the independent emulator. TCP Unit Identifier behavior, P0806 scale and model calibration remain hardware verification gates; see parameter specification. Documentation is English; UI bilingual as approved. Future web/Wokwi adapters can reuse core but are not required now.
 
 ---
 
