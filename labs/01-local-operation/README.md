@@ -1,6 +1,6 @@
 # Laboratório 01 — Operação local do inversor
 
-**Versão de referência:** v0.1.0-beta.1 · **Estado:** roteiro preparado, execução manual pendente  
+**Versão de referência:** v0.1.0-beta.1 · **Estado:** execução confirmada pelo usuário; sem medições registradas  
 **Duração estimada:** 15–25 minutos.
 
 ## Objetivo

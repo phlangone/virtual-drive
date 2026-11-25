@@ -1,11 +1,11 @@
 # Registro de execução — LAB01
 
-**Estado:** não executado. Preencher durante o ensaio, sem confundir previsões com resultados observados.
+**Estado:** aprovado qualitativamente pelo usuário em 25/11/2026. O usuário confirmou que está tudo certo, sem preencher a ficha de medições. Não há valores observados, capturas ou validação quantitativa individual registrados.
 
 | Campo | Registro |
 | --- | --- |
 | Versão | v0.1.0-beta.1 |
-| Data | |
+| Data | 25/11/2026 (confirmação) |
 | Sistema operacional | |
 | Resolução da tela | |
 | Executável obtido da release? | |
@@ -34,17 +34,17 @@
 
 | Ensaio | Situação | Evidência / issue |
 | --- | --- | --- |
-| E01 — Rampas e gráfico | Não executado | |
-| E02 — Telemetria e carga | Não executado | |
-| E03 — Reversão e JOG | Não executado | |
-| E04 — Limites e permissões | Não executado | |
-| E05 — Falha e reset | Não executado | |
+| E01 — Rampas e gráfico | Sem divergência relatada na avaliação global | Sem evidência individual registrada |
+| E02 — Telemetria e carga | Sem divergência relatada na avaliação global | Sem evidência individual registrada |
+| E03 — Reversão e JOG | Sem divergência relatada na avaliação global | Sem evidência individual registrada |
+| E04 — Limites e permissões | Sem divergência relatada na avaliação global | Sem evidência individual registrada |
+| E05 — Falha e reset | Sem divergência relatada na avaliação global | Sem evidência individual registrada |
 
 ## Observações
 
 - Usabilidade e legibilidade:
-- Desvios do comportamento esperado:
+- Desvios do comportamento esperado: nenhum relatado.
 - Sugestões de melhoria:
-- Problemas impeditivos:
+- Problemas impeditivos: nenhum relatado.
 
-**Conclusão:** pendente de execução.
+**Conclusão:** aceitação qualitativa global confirmada pelo usuário. Nenhum problema relatado; resultados numéricos e condições de ensaio não documentados. Não equivale à validação física do inversor.

@@ -6,7 +6,7 @@ Utilize o executável da release, não a aplicação iniciada pelo Python. Não 
 
 | Nº | Laboratório | Situação |
 | --- | --- | --- |
-| 01 | [Operação local](01-local-operation/README.md) | Roteiro disponível; execução pendente |
+| 01 | [Operação local](01-local-operation/README.md) | Aprovado qualitativamente pelo usuário |
 | 02 | Entradas e saídas virtuais | Planejado |
 | 03 | Modbus RTU via USB/UART | Planejado |
 | 04 | Modbus RTU via RS485 | Planejado |
