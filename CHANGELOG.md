@@ -1,16 +1,17 @@
-# Changelog
+# Histórico de alterações
 
-## 0.1.0-beta.1 — planned initial preview
+## 0.1.0-beta.1 — primeira versão de avaliação planejada
 
-- CFW500-inspired parameter store and deterministic drive/motor model.
-- Modbus RTU/TCP server, watchdog, diagnostics and virtual I/O.
-- Desktop virtual bench, local HMI, live trend, parameter editing, fault injection.
-- English and Brazilian Portuguese; light and dark themes.
-- Factory, I/O Ready, RTU Ready and TCP Ready presets.
-- Windows x64 portable ZIP, checksum and automated release workflow.
+- Armazenamento de parâmetros inspirado no CFW500 e modelo determinístico do inversor e motor.
+- Servidores Modbus RTU/TCP, watchdog, diagnóstico e I/O virtual.
+- Bancada virtual desktop, IHM local, gráfico em tempo real, edição de parâmetros e injeção de falhas.
+- Português brasileiro e inglês; temas claro e escuro.
+- Perfis de fábrica, DIO/AIO, RTU e TCP.
+- ZIP portátil Windows x64, checksum e fluxo automatizado de publicação.
+- Documentação e comentários do projeto em português brasileiro.
 
-Known limitations: representative motor and register subset, provisional P0806 resolution, no physical hardware equivalence, no exhaustive protocol decoding, no persistent drive parameter files, unsigned binary. Physical integration tests and clean-machine acceptance remain pending.
+Limitações conhecidas: motor representativo e subconjunto de registradores, resolução provisória do P0806, sem equivalência física, decodificação não exaustiva do protocolo, sem arquivos persistentes de parâmetros, binário sem assinatura. Testes de integração física e aceitação em máquina limpa permanecem pendentes.
 
-## Unreleased
+## Não publicado
 
-- Record subsequent changes here before preparing the next version.
+- Registrar aqui as próximas alterações antes de preparar uma nova versão.

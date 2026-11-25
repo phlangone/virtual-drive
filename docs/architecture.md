@@ -1,121 +1,120 @@
-# Software architecture
+# Arquitetura de software
 
-**Revision:** 0.2 · **Status:** Implementation baseline through milestone 05
+**Revisão:** 0.2 · **Estado:** Base da implementação até a etapa 05
 
-## Stack and constraints
+## Tecnologias e restrições
 
-| Layer | Technology |
+| Camada | Tecnologia |
 | --- | --- |
-| Language | Python 3 (version pinned at implementation) |
-| Desktop UI | PySide6 / Qt Widgets |
-| Modbus RTU/TCP | PyModbus server |
-| Serial port enumeration | PySerial |
-| Testing | pytest |
-| Packaging | PyInstaller portable Windows directory |
+| Linguagem | Python 3 (versão fixada na implementação) |
+| Interface desktop | PySide6 / Qt Widgets |
+| Modbus RTU/TCP | Servidor PyModbus |
+| Enumeração de portas seriais | PySerial |
+| Testes | pytest |
+| Empacotamento | PyInstaller, diretório portátil Windows |
 | CI/CD | GitHub Actions |
-| Localization | Qt translation resources (en-US and pt-BR) |
+| Localização | Rótulos bilíngues (en-US e pt-BR) |
 
-Pin compatible dependencies after the proof of concept. Avoid undocumented library internals and do not rewrite protocol stacks.
+Fixar dependências compatíveis após a prova de conceito. Evitar componentes internos não documentados de bibliotecas e não reimplementar pilhas de protocolo.
 
-MIT source license; check Qt/PySide LGPL/commercial terms and distribution notices before release.
+Licença MIT do código-fonte; verificar termos LGPL/comerciais do Qt/PySide e avisos de distribuição antes da publicação.
 
-## Proposed layout
+## Estrutura proposta
 
 ```text
 src/virtualdrive/
-  core/             # parameter store, clock, interfaces
-  devices/cfw500/   # catalog, drive, motor, routing, io, faults
-  protocols/        # RTU/TCP adapters, request validation, diagnostics
-  controller.py     # application session and immutable snapshots
-  ui/               # Qt windows, views, bilingual labels and themes
-  app.py            # composition root
-tests/            # unit, wire, controller and offscreen GUI tests
+  core/             # armazenamento de parâmetros, relógio, interfaces
+  devices/cfw500/   # catálogo, inversor, motor, roteamento, I/O, falhas
+  protocols/        # adaptadores RTU/TCP, validação, diagnóstico
+  controller.py     # sessão da aplicação e snapshots imutáveis
+  ui/               # janelas Qt, telas, rótulos bilíngues e temas
+  app.py            # ponto de composição da aplicação
+tests/              # testes unitários, de comunicação, controlador e GUI offscreen
 examples/esp32/
 docs/
 .github/workflows/
 ```
 
-## Components and ownership
+## Componentes e responsabilidades
 
 ```mermaid
 flowchart TD
-    UI["Desktop UI"] --> Controller["ApplicationController"]
+    UI["Interface desktop"] --> Controller["ApplicationController"]
     Controller --> Store["ParameterStore"]
     Controller --> Drive["DriveModel"]
-    Controller --> Transport["Active TransportAdapter"]
+    Controller --> Transport["Adaptador de transporte ativo"]
     Transport --> Store
     Drive --> Store
     Drive --> IO["VirtualIO"]
-    Drive --> Faults["FaultManager / Watchdog"]
+    Drive --> Faults["Gerenciamento de falhas / Watchdog"]
     Transport --> RTU["Modbus RTU"]
     Transport --> TCP["Modbus TCP"]
 ```
 
-RTU and TCP are alternative adapters; only one is active at a time.
+RTU e TCP são adaptadores alternativos; apenas um está ativo por vez.
 
 ### `ParameterDefinition`
 
-address, label keys, raw type, engineering scale, min/max, enum subset, default, access flags, source restrictions, applicability, reference citation. Machine-readable catalog is authoritative; generate parameter table/UI metadata from it. Do not duplicate definitions.
+Endereço, rótulos, tipo bruto, escala de engenharia, mínimo/máximo, subconjunto de opções, valor padrão, acesso, restrições de origem, aplicabilidade e referência. O catálogo legível por máquina é a fonte de verdade; gerar tabela de parâmetros e metadados da GUI a partir dele. Não duplicar definições.
 
 ### `ParameterStore`
 
-`read_raw(address,count,source)`, `write_raw(address,values,source)`, `read_engineering`, `write_engineering`; validate range, sparse map, permissions and state; atomic batch validation. Raise typed errors translated to Modbus exceptions. UI cannot write network-only values except explicit simulation/test facilities that do not impersonate HMI.
+`read_raw(address,count,source)`, `write_raw(address,values,source)`, `read_engineering`, `write_engineering`: validar faixa, mapa esparso, permissões e estado; validação atômica em lote. Gerar erros tipados traduzidos em exceções Modbus. A GUI não escreve valores exclusivos da rede, exceto recursos explícitos de teste/simulação que não se passem pela IHM.
 
 ### `DriveModel`
 
-`tick(dt)`, command-source resolution, state transitions, ramp/feedback and motor calculations. No Qt, serial or socket imports.
+`tick(dt)`, resolução de fontes de comando, transições de estado, rampas, realimentação e cálculos do motor. Sem imports de Qt, serial ou sockets.
 
 ### `VirtualIO`
 
-input setters, function routing, output snapshots; FaultManager and Watchdog maintain independent cause/state and communicate with model.
+Ajuste de entradas, roteamento de funções e snapshots de saídas; gerenciamento de falhas e watchdog mantêm causa/estado independentes e se comunicam com o modelo.
 
 ### `TransportAdapter`
 
-`start(config)`, `stop()`, status, request handling; exactly one active adapter; shared ParameterStore; record RX/TX and accepted valid telegrams. RTU serial settings from parameters; TCP bind address and port from host settings. TCP cap four active clients, implemented using the pinned PyModbus connection hook. FC43 identification clearly denotes independent emulator; verify identity fields against reference.
+`start(config)`, `stop()`, estado e processamento de requisições; apenas um adaptador ativo; ParameterStore compartilhado; registro RX/TX e telegramas válidos aceitos. Configurações seriais RTU vêm dos parâmetros; endereço de escuta e porta TCP vêm das configurações do computador. Limite de quatro clientes TCP implementado pelo ponto de extensão da versão fixada do PyModbus. FC43 identifica claramente o emulador independente; verificar campos de identificação com a referência.
 
 ### `ApplicationController`
 
-owns lifecycle, exclusive transport selection, presets, simulation inputs, settings and immutable snapshots. Changing mode stops old server before new `start`; handle bind/serial errors and clean shutdown.
+Responsável pelo ciclo de vida, seleção exclusiva de transporte, perfis, entradas da simulação, configurações e snapshots imutáveis. Alteração do modo interrompe o servidor anterior antes de novo `start`; tratar erros de porta/endereço e encerrar corretamente.
 
 ### `UI`
 
-parameter table with raw/engineering values, source/permission indicators, monitor, virtual terminals, simulation/fault controls, communication settings and bounded timestamped logs. Qt main thread only for widgets. No direct socket or model mutation from UI.
+Tabela de parâmetros com valores brutos e de engenharia, indicadores de origem/permissão, monitoramento, terminais virtuais, controles de simulação/falha, configuração de comunicação e logs temporizados de tamanho limitado. Apenas a thread principal Qt manipula widgets. Sem mutação direta do modelo ou sockets pela GUI.
 
+## Concorrência
 
-## Concurrency
+Usar um único loop de eventos proprietário em thread de trabalho para tarefas do modelo e protocolo; enfileirar comandos da GUI e publicar snapshots imutáveis por sinais Qt. Serializar transações de registradores e ticks; usar relógio monotônico. Nunca bloquear GUI com I/O do servidor. A integração PyModbus deve demonstrar validação personalizada, endereçamento esparso, watchdog de quadros válidos, mapeamento de exceções e captura de tráfego antes do desenvolvimento da GUI. Evitar consultar estado mutável compartilhado entre threads.
 
-Use a single owner event loop in a worker thread for model and protocol tasks; queue UI commands to owner; publish immutable snapshots via Qt signals. Serialize register transactions and ticks; use monotonic clock. Never block GUI on server I/O. PyModbus integration must demonstrate custom validation and sparse addressing, valid-frame watchdog, exception mapping and trace hooks before UI development. Avoid polling shared mutable state across threads.
+## Persistência
 
-## Persistence
+Qt QSettings armazena preferências de interface, geometria da janela e escolhas de conexão do computador. Persistência de parâmetros do inversor adiada; telemetria e falhas de execução não persistem. Reset de fábrica restaura padrões documentados e perfil representativo; perfis prontos são sobrescritas explícitas. Nunca alterar a rede do computador. TCP usa loopback por padrão; usuário escolhe IP LAN ou todas as interfaces com aviso; sem alterações automáticas de firewall.
 
-Qt QSettings stores user interface preferences, window geometry and host connection choices. Persistent drive parameter configurations remain deferred; runtime telemetry/faults are not persisted. Factory reset restores documented defaults plus representative profile; Ready presets are explicit overrides. Never alter host network settings. Default TCP loopback, user chooses LAN IP or all interfaces with warning; no automatic firewall changes.
+## Etapas de entrega
 
-## Delivery milestones
+1. Verificação do catálogo e testes unitários do modelo; CLI e execução sem GUI.
+2. Prova de conceito RTU, loopback ou portas seriais pareadas e aceitação com ESP32 físico; verificação exata de endereços e exceções.
+3. Adaptador TCP, testes multicliente e exclusão mútua.
+4. GUI funcional, terminais, injeção de falhas, traduções e persistência.
+5. Pacote portátil em Windows limpo, documentação, exemplos e checklist de publicação.
 
-1. Catalog verification and model unit tests; CLI/headless model harness.
-2. RTU proof of concept, loopback or paired serial ports and physical ESP32 acceptance; exact address and exception checks.
-3. TCP adapter, multi-client testing and mutual exclusion.
-4. Functional UI, terminals, fault injection, translations, persistence.
-5. Portable build on clean Windows, docs, examples and release checklist.
+## Aceitação / CI
 
-## Acceptance / CI
-
-| Test layer | Coverage |
+| Camada de testes | Cobertura |
 | --- | --- |
-| Unit | No GUI or physical hardware required |
-| Integration | Local TCP and virtual serial pairs where available |
-| Hardware | Physical tests documented separately |
-| Protocol | FC03/06/16/43, zero-based addressing, signed payloads, read-only and invalid writes, unsupported addresses/functions, multi-write behavior |
-| Lifecycle | Watchdog recovery, four clients, mode switching, port conflicts, clean shutdown |
-| UI | Responsiveness, language switching, persistence |
-| Packaging | Smoke test without installed Python or Qt |
+| Unitários | Sem GUI ou hardware físico |
+| Integração | TCP local e portas seriais virtuais quando disponíveis |
+| Hardware | Testes físicos documentados separadamente |
+| Protocolo | FC03/06/16/43, endereçamento base zero, dados com sinal, escritas inválidas e somente leitura, endereços/funções não suportados, escrita múltipla |
+| Ciclo de vida | Recuperação de watchdog, quatro clientes, troca de modo, conflitos de porta e encerramento |
+| GUI | Responsividade, troca de idioma, persistência |
+| Empacotamento | Teste básico sem Python ou Qt instalados |
 
-No certification or physical-equivalence claims.
+Sem alegações de certificação ou equivalência física.
 
-## Open decisions
+## Decisões em aberto
 
-PyModbus 3.11.4, PySerial 3.5 and optional PySide6 6.8.3 are pinned. Serial changes require adapter restart; FC43 identifies the independent emulator. TCP Unit Identifier behavior, P0806 scale and model calibration remain hardware verification gates; see parameter specification. Documentation is English; UI bilingual as approved. Future web/Wokwi adapters can reuse core but are not required now.
+PyModbus 3.11.4, PySerial 3.5 e PySide6 6.8.3 opcional estão fixados. Alterações seriais exigem reiniciar o adaptador; FC43 identifica o emulador independente. Comportamento do Unit ID TCP, escala P0806 e calibração do modelo ainda requerem verificação física; consultar especificação de parâmetros. Documentação em português brasileiro; interface bilíngue. Adaptadores web/Wokwi futuros podem reutilizar o núcleo, mas não são exigidos agora.
 
 ---
 
-[Project overview](../README.md) · [Product scope](scope.md) · [Parameter specification](parameter-specification.md) · [Behavioral model](behavioral-model.md) · [Architecture](architecture.md)
+[Visão geral](../README.md) · [Escopo](scope.md) · [Parâmetros](parameter-specification.md) · [Modelo comportamental](behavioral-model.md) · [Arquitetura](architecture.md)

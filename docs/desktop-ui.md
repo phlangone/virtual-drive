@@ -1,43 +1,43 @@
-# Desktop interface
+# Interface gráfica
 
-**Milestone:** 05 — Virtual bench
+**Etapa:** 05 — Bancada virtual
 
-Install and run the desktop UI (Python 3.11 or newer):
+Instalar e executar a GUI desktop (Python 3.11 ou superior):
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -e ".[dev,gui]"
 .\.venv\Scripts\python.exe -m virtualdrive.app
 ```
 
-The existing `virtualdrive` CLI remains unchanged; `virtualdrive-gui` is an additional entry point. PySide6 6.8.3 is pinned as an optional GUI dependency.
+A CLI `virtualdrive` permanece inalterada; `virtualdrive-gui` é um ponto de entrada adicional. PySide6 6.8.3 está fixado como dependência opcional.
 
-## Workspace
+## Bancada
 
-A compact desktop bench with a stylized, functional CFW500-inspired HMI, live motor measurements, configurable 5/10/30/60/120-second trend, virtual terminals and fault controls. Start/stop/pause server controls use the configuration from Communication. The HMI only enables commands permitted by the active parameter configuration; it does not override network control.
+Bancada desktop compacta com IHM funcional estilizada inspirada no CFW500, grandezas do motor em tempo real, gráfico de 5/10/30/60/120 segundos, terminais virtuais e controles de falhas. Iniciar/parar/interromper servidor utiliza a configuração da tela Comunicação. A IHM só habilita comandos permitidos pela parametrização ativa; não sobrepõe o controle por rede.
 
-The trend uses signed frequency/reference on the left axis and current on the right axis. Automatic frequency scaling adds at least 15% headroom above positive peaks and below negative peaks (minimum 1 Hz), with rounded grid ticks. Its bounded history is sampled approximately every 100 ms. The model remains deterministic and continues to run at approximately 20 ms integration steps.
+O gráfico utiliza frequência/referência com sinal no eixo esquerdo e corrente no direito. A escala automática de frequência acrescenta pelo menos 15% de margem acima dos picos positivos e abaixo dos negativos (mínimo 1 Hz), com divisões arredondadas. O histórico limitado é amostrado aproximadamente a cada 100 ms. O modelo continua determinístico, com passos de integração de aproximadamente 20 ms.
 
-Terminal labels in the workspace remain neutral (DI1–DI4, DO1–DO2, AI1, AO1). Hover over a terminal to see its currently configured function and parameter number; the visible label is independent of the selected preset.
+Rótulos dos terminais na bancada são neutros (DI1–DI4, DO1–DO2, AI1, AO1). Passar o mouse exibe a função configurada e o número do parâmetro; o rótulo visível independe do perfil.
 
-## Other pages
+## Outras telas
 
-- **Parameters:** all catalog entries, group/search filter, engineering value and raw word, access, supported enum choices, ranges and manual references. Explicit edits go through the owner loop and are rejected if not permitted.
-- **Communication:** RTU port/address/baud/format or TCP bind address/port/unit ID. Serial settings are applied when starting the server; a parameter change may require restart. Selecting a protocol does not change drive command sources. Apply RTU/TCP Ready in Settings or configure sources manually. Network exposure requires explicit confirmation.
-- **Diagnostics:** bounded RX/TX byte trace, bit-level control/status words and session alarm/fault history. Trace entries are raw chunks, not decoded frames. The event history samples state transitions, not an exhaustive device fault log.
-- **Settings:** live Portuguese (Brazil)/English switching, light/dark palettes, Factory/I/O Ready/RTU Ready/TCP Ready presets. Presets replace drive configuration after confirmation when server and motor are stopped.
+- **Parâmetros:** catálogo completo do subconjunto, filtro por grupo/busca, valor de engenharia e palavra bruta, acesso, opções suportadas, faixas e referências. Edições explícitas passam pelo loop proprietário e são rejeitadas quando não permitidas.
+- **Comunicação:** porta/endereço/taxa/formato RTU ou endereço/porta/Unit ID TCP. Configurações seriais aplicadas ao iniciar servidor; alterações podem exigir reinício. Selecionar protocolo não altera fontes de comando. Aplicar perfil RTU/TCP em Preferências ou configurar manualmente. Exposição em rede exige confirmação.
+- **Diagnóstico:** captura RX/TX limitada, palavras de controle/estado bit a bit e histórico de alarmes/falhas da sessão. Entradas de captura são blocos brutos, não quadros decodificados. Histórico amostra transições, não é registro exaustivo do equipamento.
+- **Preferências:** troca imediata entre português brasileiro/inglês, temas claro/escuro e perfis de fábrica, DIO/AIO, RTU e TCP. Perfis substituem a configuração após confirmação, com servidor e motor parados.
 
-### I/O Ready
+### Pronto para DIO/AIO (I/O Ready)
 
-Fixed remote mode; no Modbus server required. DI1 run/stop, DI2 direction (ON forward, OFF reverse), DI3 fault reset, DI4 JOG, AI1 0–10 V speed reference (0 V = P0133; 10 V = P0134), AO1 0–10 V absolute output-frequency feedback relative to P0134. DO1 indicates no fault and DO2 frequency above Fx (P0288, with hysteresis). All inputs begin inactive. The HMI displays telemetry but does not override configured terminal commands. First ramp selected. This is an educational preset, not a claimed WEG factory profile.
+Modo remoto fixo; não exige servidor Modbus. DI1 gira/para, DI2 sentido (ON horário, OFF anti-horário), DI3 reset, DI4 JOG, AI1 referência 0–10 V (0 V = P0133; 10 V = P0134), AO1 realimentação da frequência absoluta de saída 0–10 V relativa a P0134. DO1 indica ausência de falha e DO2 frequência acima de Fx (P0288, com histerese). Entradas iniciam inativas. IHM exibe telemetria sem sobrepor comandos dos terminais. Primeira rampa selecionada. Perfil didático, não perfil de fábrica WEG.
 
-Preferences, window geometry and host connection choices persist via Qt QSettings. Drive parameters and simulation telemetry remain session-local; persistent drive configurations/import-export and exhaustive protocol decoding are deferred. Parameter names and supported enum labels are bilingual; original manual notes and low-level exceptions may remain in English.
+Preferências, geometria e escolhas de conexão persistem via Qt QSettings. Parâmetros e telemetria permanecem na sessão; importação/exportação persistente e decodificação exaustiva adiadas. Nomes dos parâmetros e opções suportadas são bilíngues; notas originais de manuais e exceções de baixo nível podem permanecer em inglês.
 
-## Concurrency
+## Concorrência
 
-Qt owns widgets on the main thread. A dedicated asyncio owner thread runs Session, DriveModel, transport adapters and the idle clock. Qt queued signals carry immutable snapshots; commands are queued to the owner, with no direct widget mutation of the store. Shutdown waits asynchronously for the owner to close active transport. No network configuration is modified.
+Qt manipula widgets na thread principal. Uma thread dedicada com asyncio executa Session, DriveModel, adaptadores e relógio ocioso. Sinais Qt enfileirados carregam snapshots imutáveis; comandos são enfileirados para o proprietário, sem mutação direta do armazenamento pelos widgets. Encerramento aguarda assincronamente o fechamento do transporte ativo. Nenhuma configuração da rede é alterada.
 
-## Validation
+## Validação
 
-CI installs GUI extras and runs the existing protocol/model tests, session integration tests and Qt smoke tests with the offscreen platform on Windows and Ubuntu. Offscreen tests check navigation, actions, theme, language and thread shutdown; visual acceptance on a real 1366×768 display, accessibility, hardware testing and release packaging remain pending.
+CI instala extras da GUI e executa testes existentes de protocolo/modelo, integração da sessão e testes básicos Qt em modo offscreen no Windows e Ubuntu. Testes offscreen verificam navegação, ações, tema, idioma e encerramento da thread; aceitação visual em tela real 1366×768, acessibilidade, hardware e empacotamento permanecem pendentes.
 
-[Architecture](architecture.md) · [Development guide](development.md)
+[Arquitetura](architecture.md) · [Guia de desenvolvimento](development.md)

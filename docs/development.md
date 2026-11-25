@@ -1,12 +1,12 @@
-# Development guide
+# Guia de desenvolvimento
 
-**Milestone:** 06 — Packaging and distribution
+**Etapa:** 06 — Empacotamento e distribuição
 
-The headless drive responds to parameter commands and explicit simulation ticks. Headless RTU and TCP servers and the optional Qt Widgets desktop application are available.
+O inversor sem GUI responde a comandos de parâmetros e ticks explícitos de simulação. Estão disponíveis servidores RTU/TCP sem GUI e a aplicação desktop opcional Qt Widgets.
 
-## Local setup
+## Configuração local
 
-Python 3.11 or newer is required. On Windows, from the repository root:
+Requer Python 3.11 ou superior. No Windows, na raiz do repositório:
 
 ```powershell
 py -3.11 -m venv .venv
@@ -14,38 +14,38 @@ py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pytest
 ```
 
-PyModbus and PySerial are installed by the project. For the desktop UI, install the `gui` extra: `python -m pip install -e ".[dev,gui]"`, then run `python -m virtualdrive.app`.
+PyModbus e PySerial são instalados pelo projeto. Para a interface desktop, instalar o extra `gui`: `python -m pip install -e ".[dev,gui]"`, depois executar `python -m virtualdrive.app`.
 
-## Structure
+## Estrutura
 
-| Module | Responsibility |
+| Módulo | Responsabilidade |
 | --- | --- |
-| `core/parameters.py` | Immutable parameter definition, validation and wire encoding |
-| `core/store.py` | Sparse register storage, permissions and atomic writes |
-| `devices/cfw500/catalog.py` | Representative catalog, bilingual labels, source references |
-| `devices/cfw500/presets.py` | Factory and network-ready profiles |
-| `devices/cfw500/drive.py` | State, source routing, ramps, watchdog and telemetry publication |
-| `devices/cfw500/motor.py` | Scalar V/f motor approximation |
-| `devices/cfw500/io.py` | Logical terminals and analog conditioning |
-| `controller.py` | Owner-loop application session and immutable snapshots |
-| `ui/` | Qt Widgets views, theme and signal bridge |
-| `app.py` | Desktop entry point |
-| `protocols/runtime.py` | Shared owner-loop lifecycle, tracing and mutual exclusion |
-| `protocols/rtu.py` | Serial transport |
-| `protocols/tcp.py` | TCP transport and client admission |
-| `tests/test_tcp_wire.py` | Real loopback socket integration tests |
-| `tests/test_parameters.py` | Parameter infrastructure tests |
-| `tests/test_drive.py` | Headless behavioral acceptance tests |
+| `core/parameters.py` | Definição imutável de parâmetros, validação e codificação de transmissão |
+| `core/store.py` | Armazenamento esparso, permissões e escritas atômicas |
+| `devices/cfw500/catalog.py` | Catálogo representativo, rótulos bilíngues e referências |
+| `devices/cfw500/presets.py` | Perfis de fábrica, terminais e rede |
+| `devices/cfw500/drive.py` | Estado, roteamento, rampas, watchdog e publicação de telemetria |
+| `devices/cfw500/motor.py` | Aproximação escalar V/f do motor |
+| `devices/cfw500/io.py` | Terminais lógicos e condicionamento analógico |
+| `controller.py` | Sessão proprietária e snapshots imutáveis |
+| `ui/` | Telas Qt Widgets, tema e sinais |
+| `app.py` | Ponto de entrada desktop |
+| `protocols/runtime.py` | Ciclo de vida compartilhado, captura e exclusão mútua |
+| `protocols/rtu.py` | Transporte serial |
+| `protocols/tcp.py` | Transporte TCP e admissão de clientes |
+| `tests/test_tcp_wire.py` | Testes de integração por sockets loopback reais |
+| `tests/test_parameters.py` | Testes da infraestrutura de parâmetros |
+| `tests/test_drive.py` | Testes de aceitação comportamental sem GUI |
 
-The catalog is the implementation source of truth. The specification remains the design baseline. Register defaults are initial placeholders; DriveModel publishes actual simulated values on every tick.
+O catálogo é a fonte de verdade da implementação. A especificação permanece a base do projeto. Valores padrão dos registradores são iniciais; DriveModel publica valores efetivamente simulados a cada tick.
 
-## Headless demo
+## Demonstração sem GUI
 
 ```powershell
 .\.venv\Scripts\python.exe examples/headless_demo.py
 ```
 
-The demo writes the RTU control and speed reference, advances the virtual clock at 20 ms intervals, prints telemetry and stops by ramp. It does not open a serial port.
+A demonstração escreve controle e referência RTU, avança o relógio virtual em intervalos de 20 ms, imprime telemetria e para por rampa. Não abre porta serial.
 
 ```python
 from virtualdrive.core.parameters import Source
@@ -56,21 +56,21 @@ drive = DriveModel(Preset.RTU_READY)
 drive.write_raw(682, [0x0017, 4096], source=Source.RTU)
 for _ in range(250):
     drive.tick(0.02)
-print(drive.store.read_raw(681))  # expected [4096]
+print(drive.store.read_raw(681))  # esperado [4096]
 ```
 
-## Verification notes
+## Notas de verificação
 
-- P0314: RTU manual p. 15 gives 0.0–999.0 s, default zero, configuration-only. Raw resolution is 0.1 s.
-- P0404: programming manual p. 0-15 gives code 5 for 0.75 kW. Motor data are representative.
-- P0001/P0002 now use the fixed factory display scale (600 at P0403 Hz, one decimal; P0208–P0210 are not editable). See programming manual 5-5 and 19-1.
-- P0806 uses the programming manual range 0.0–65.5 and a provisional resolution of 0.1 s. The Ethernet manual differs in range notation; confirm on hardware.
-- Ethernet IP, gateway and link-rate parameters are metadata only; no OS network modification.
-- P0849 clears virtual TCP communication state and commands on a tick; real interface restart is deferred to the transport adapter.
-- Source routing, ramps, I/O, fault latching and watchdog logic are implemented in the headless model. Only an explicit valid-telegram notification arms/refreshes the watchdog; adapters will provide it.
-- RTU/TCP exclusivity is enforced by DriveModel; use its write methods rather than writing directly to its internal store.
-- Remaining simplifications: quick stop uses the normal deceleration ramp, no separate shaft coast model, supply voltage changes DC-link telemetry but does not generate automatic protection events, fixed 4-pole model, and AO current/power scales use representative motor ratings as proxies for P0295/P0296. No automatic electrical protection curves.
-- Milestone 02 CI passed (Windows and Linux workflow matrix). Milestone 03 CI passed; milestone 04 CI passed (142 Linux / 141 Windows, one platform skip). Milestone 05 CI passed; physical validation remains pending. Milestone 06 packaging CI is pending.
-- See [RTU](rtu-lab.md) and [TCP](tcp-transport.md) for headless server configuration and verification.
+- P0314: manual RTU p. 15 indica 0,0–999,0 s, padrão zero e configuração com motor parado. Resolução bruta de 0,1 s.
+- P0404: manual de programação p. 0-15 indica código 5 para 0,75 kW. Dados representativos.
+- P0001/P0002 usam escala fixa de fábrica (600 em P0403 Hz, uma casa decimal; P0208–P0210 não editáveis). Manual de programação 5-5 e 19-1.
+- P0806: faixa 0,0–65,5 do manual de programação, resolução provisória de 0,1 s. Manual Ethernet diverge na notação da faixa; confirmar em hardware.
+- IP, gateway e taxa Ethernet são metadados; sem alteração da rede do SO.
+- P0849 limpa estado e comandos TCP virtuais em um tick; reinicialização da interface real permanece adiada.
+- Roteamento, rampas, I/O, retenção de falhas e watchdog implementados no modelo sem GUI. Apenas notificação explícita de telegrama válido arma/atualiza watchdog; adaptadores fornecem a notificação.
+- Exclusividade RTU/TCP garantida pelo DriveModel; usar seus métodos de escrita em vez de escrever diretamente no armazenamento interno.
+- Simplificações: parada rápida usa rampa normal; sem modelo separado de roda livre; tensão de alimentação altera telemetria do link DC, mas não gera proteções automáticas; quatro polos fixos; escalas AO de corrente/potência usam dados representativos do motor como aproximação de P0295/P0296. Sem curvas automáticas de proteção elétrica.
+- Etapas 02 e 03 aprovadas no CI Windows/Linux; etapa 04 aprovada (142 Linux / 141 Windows, um teste ignorado por plataforma). Etapa 05 aprovada; validação física pendente. CI de empacotamento da etapa 06 em validação.
+- Consultar [RTU](rtu-lab.md) e [TCP](tcp-transport.md) para configuração e verificação sem GUI.
 
-[Project overview](../README.md) · [Parameter specification](parameter-specification.md) · [Release process](release-process.md)
+[Visão geral](../README.md) · [Parâmetros](parameter-specification.md) · [Processo de publicação](release-process.md)
