@@ -1,63 +1,63 @@
-# Behavioral model
+# Modelo comportamental
 
-**Revision:** 0.2 · **Status:** Headless implementation; validation pending
+**Revisão:** 0.2 · **Estado:** Implementação sem GUI; validação pendente
 
-This document describes the simplified, deterministic model used for network integration tests. It is not a verified reproduction of the CFW500 firmware or a high-fidelity electrical simulation.
+Este documento descreve o modelo simplificado e determinístico usado em testes de integração em rede. Não é uma reprodução verificada do firmware do CFW500 nem uma simulação elétrica de alta fidelidade.
 
-## 1. State and time
+## 1. Estado e tempo
 
-A single drive instance maintains independent HMI, digital-input, serial and Ethernet command sources.
+Uma instância do inversor mantém fontes independentes de comando da IHM, entradas digitais, serial e Ethernet.
 
-- Resolve command and reference sources through P0220–P0228 and P0105.
-- Prevent the inactive transport from actuating the drive.
-- Use a monotonic clock and deterministic `tick(dt)` operation, with a proposed simulation interval of 20 ms.
-- Inject the clock in unit tests; do not generate random telemetry.
+- Resolver fontes de comando e referência por P0220–P0228 e P0105.
+- Impedir atuação do transporte inativo.
+- Usar relógio monotônico e operação determinística `tick(dt)`, com intervalo proposto de 20 ms.
+- Injetar relógio nos testes unitários; não gerar telemetria aleatória.
 
-### State priority
+### Prioridade de estados
 
-| Condition | Model response |
+| Condição | Resposta do modelo |
 | --- | --- |
-| Fault, undervoltage or configuration | Inhibit drive operation |
-| General disable | Remove electrical output |
-| Run or JOG | Enable the selected ramp |
-| Ramp stop | Remain in RUN until deceleration finishes |
+| Falha, subtensão ou configuração | Inibir operação |
+| Desabilitação geral | Remover saída elétrica |
+| Gira ou JOG | Habilitar rampa selecionada |
+| Parada por rampa | Permanecer em RUN até terminar a desaceleração |
 
-Keep the run command, enable state, output frequency and shaft speed distinct. Reset must not clear an active fault cause. Verify reset edge and restart semantics against the programming manual; the provisional policy avoids unintended restarts.
+Distinguir comando gira, habilitação, frequência de saída e rotação do eixo. Reset não deve limpar causa ativa. Verificar borda de reset e religamento no manual de programação; política provisória evita partidas inesperadas.
 
-## 2. Representative motor
+## 2. Motor representativo
 
-| Quantity | Symbol | Reference value |
+| Grandeza | Símbolo | Valor de referência |
 | --- | --- | ---: |
-| Motor type | — | Three-phase induction |
-| Number of poles | $p$ | 4 |
-| Rated shaft power | $P_n$ | 750 W |
-| Rated line-to-line voltage | $V_n$ | 220 V |
-| Rated frequency | $f_n$ | 60 Hz |
-| Rated shaft speed | $n_n$ | 1720 rpm |
-| Rated current | $I_n$ | 3.5 A |
-| Rated power factor | $\mathrm{PF}_n$ | 0.80 |
-| Rated efficiency | $\eta$ | 0.80 |
+| Tipo de motor | — | Indução trifásica |
+| Número de polos | $p$ | 4 |
+| Potência nominal do eixo | $P_n$ | 750 W |
+| Tensão nominal de linha | $V_n$ | 220 V |
+| Frequência nominal | $f_n$ | 60 Hz |
+| Rotação nominal do eixo | $n_n$ | 1720 rpm |
+| Corrente nominal | $I_n$ | 3.5 A |
+| Fator de potência nominal | $\mathrm{PF}_n$ | 0.80 |
+| Rendimento nominal | $\eta$ | 0.80 |
 
 > [!NOTE]
-> These are illustrative, rounded inputs, not manufacturer nameplate data. The nominal current, power factor and efficiency are not exactly power-balanced. Use a consistent power model rather than independently forcing all nominal values.
+> Dados ilustrativos arredondados, não dados de placa do fabricante. Corrente, fator de potência e rendimento nominais não fecham exatamente o balanço de potência. Usar modelo consistente em vez de forçar todos os valores nominais independentemente.
 
-The adjustable mechanical load is represented by $L\in[0,1]$. The model assumes scalar V/f control only; detailed switching, saturation, thermal and safety models are excluded.
+A carga mecânica ajustável é representada por $L\in[0,1]$. O modelo assume apenas controle escalar V/f; chaveamento, saturação, modelos térmicos e de segurança detalhados estão excluídos.
 
-## 3. Dynamics
+## 3. Dinâmica
 
-### 3.1. Network reference
+### 3.1. Referência de rede
 
-Let $r$ denote the signed network reference word and $d$ the direction multiplier, where $d=+1$ when control bit 2 is set and $d=-1$ otherwise.
+Seja $r$ a palavra de referência de rede com sinal e $d$ o multiplicador de sentido, com $d=+1$ quando bit 2 de controle está ativo e $d=-1$ caso contrário.
 
 $$
 f_{\mathrm{ref}}=d\,\frac{r}{8192}\,f_n
 $$
 
-Here, $f_n$ corresponds to P0403. Resolve JOG and the selected reference source, then limit the running reference magnitude using P0133 and P0134. The target is zero on a stop command.
+Aqui, $f_n$ corresponde a P0403. Resolver JOG e fonte de referência selecionada, limitando a magnitude em operação por P0133 e P0134. O alvo é zero no comando para.
 
-### 3.2. Acceleration and deceleration
+### 3.2. Aceleração e desaceleração
 
-The linear ramp slopes (programming manual chapter 14) are:
+As inclinações das rampas lineares (manual de programação, capítulo 14) são:
 
 $$
 a_{\mathrm{acc}}=\frac{f_{\max}}{t_{\mathrm{acc}}}
@@ -67,64 +67,64 @@ $$
 a_{\mathrm{dec}}=\frac{f_{\max}}{t_{\mathrm{dec}}}
 $$
 
-where $f_{\max}$ is P0134, and the ramp times come from P0100/P0101 or P0102/P0103.
+onde $f_{\max}$ é P0134, e os tempos de rampa vêm de P0100/P0101 ou P0102/P0103.
 
-At each simulation tick, move the output frequency toward the target without overshoot. For reversal, decelerate through zero before accelerating in the opposite direction.
+A cada tick, aproximar frequência de saída do alvo sem ultrapassagem. Na reversão, desacelerar até zero antes de acelerar no sentido oposto.
 
-General disable or a fault removes energized output immediately. An optional shaft-coast approximation may use a fixed time constant, separately from output frequency.
+Desabilitação geral ou falha remove saída energizada imediatamente. Uma aproximação opcional de roda livre pode usar constante de tempo fixa, separada da frequência de saída.
 
 > [!IMPORTANT]
-> The ramp base P0134 is confirmed by chapter 14. A zero network reference is treated as zero in the model; verify this choice on hardware. Quick stop is restricted for V/f control according to the RTU manual; full real-drive behavior is not claimed.
+> A base P0134 é confirmada pelo capítulo 14. Referência de rede zero é tratada como zero no modelo; verificar em hardware. Parada rápida tem restrições em V/f conforme manual RTU; não se alega comportamento integral do inversor real.
 
-## 4. Telemetry equations
+## 4. Equações de telemetria
 
-All equations below are proposed approximations. Let $f$ be the magnitude of energized output frequency.
+Todas as equações abaixo são aproximações propostas. Seja $f$ a magnitude da frequência de saída energizada.
 
-### 4.1. Motor speed
+### 4.1. Rotação do motor
 
-Synchronous speed:
+Rotação síncrona:
 
 $$
 n_s=\frac{120f}{p}
 $$
 
-Nominal slip:
+Escorregamento nominal:
 
 $$
 s_n=\frac{\frac{120f_n}{p}-n_n}{\frac{120f_n}{p}}
 $$
 
-Estimated shaft speed magnitude:
+Magnitude estimada da rotação do eixo:
 
 $$
 n=n_s\left[1-\operatorname{clamp}(Ls_n,0,0.2)\right]
 $$
 
-Apply the rotation direction to obtain signed shaft speed. Speed quantities are expressed in rpm.
+Aplicar sentido de giro para obter rotação com sinal. Rotações em rpm.
 
-### 4.2. Output voltage and DC link
+### 4.2. Tensão de saída e link DC
 
-Approximate line-to-line output voltage:
+Tensão de linha de saída aproximada:
 
 $$
 V=V_n\min\left(\frac{f}{f_n},1\right)
 $$
 
-Approximate DC-link voltage, independent of the run state:
+Tensão aproximada do link DC, independente do estado de operação:
 
 $$
 V_{\mathrm{DC}}\approx\sqrt{2}\,V_{\mathrm{supply}}
 $$
 
-### 4.3. Motor torque
+### 4.3. Torque do motor
 
-Rated torque:
+Torque nominal:
 
 $$
 T_n=\frac{P_n}{2\pi n_n/60}
 $$
 
-The load torque while running is approximated as:
+Torque de carga em operação aproximado por:
 
 $$
 T=
@@ -134,43 +134,43 @@ LT_n\frac{f_n}{f}, & f>f_n
 \end{cases}
 $$
 
-The second branch represents a simplified constant-power region above nominal frequency.
+O segundo caso representa região simplificada de potência constante acima da frequência nominal.
 
-### 4.4. Motor current
+### 4.4. Corrente do motor
 
-Use a magnetizing-current component:
+Usar componente de corrente de magnetização:
 
 $$
 I_0=0.4I_n
 $$
 
-The estimated current is:
+A corrente estimada é:
 
 $$
 I=
 \begin{cases}
-\sqrt{I_0^2+L^2(I_n^2-I_0^2)}, & \text{output energized}\\
-0, & \text{output disabled}
+\sqrt{I_0^2+L^2(I_n^2-I_0^2)}, & \text{saída energizada}\\
+0, & \text{saída desabilitada}
 \end{cases}
 $$
 
-### 4.5. Power and power factor
+### 4.5. Potência e fator de potência
 
-Estimated mechanical power:
+Potência mecânica estimada:
 
 $$
 P_m=\left|T\frac{2\pi n}{60}\right|
 $$
 
-Approximate electrical active power:
+Potência elétrica ativa aproximada:
 
 $$
 P_e=\min\left(\frac{P_m}{\eta}+P_{\mathrm{loss}},\sqrt{3}VI\right)
 $$
 
-The provisional no-load loss term scales with frequency and decreases with load. The implementation uses 5% of rated shaft power at nominal frequency and no load. Its calibration remains open.
+Termo provisório de perdas a vazio varia com frequência e diminui com carga. Implementação usa 5% da potência nominal do eixo na frequência nominal e sem carga. Calibração permanece em aberto.
 
-Power factor:
+Fator de potência:
 
 $$
 \mathrm{PF}=
@@ -180,11 +180,11 @@ $$
 \end{cases}
 $$
 
-P0010 provisionally maps to electrical output power; confirm its exact semantics before implementation.
+P0010 mapeia provisoriamente potência elétrica de saída; confirmar semântica exata.
 
-### 4.6. Energy and operating time
+### 4.6. Energia e tempo de operação
 
-For a time step $\Delta t$ in seconds and power in watts:
+Para passo $\Delta t$ em segundos e potência em watts:
 
 $$
 E_{k+1}=E_k+\frac{P_e\Delta t}{3.6\times10^6}
@@ -194,112 +194,112 @@ $$
 h_{k+1}=h_k+\frac{\Delta t}{3600}
 $$
 
-Energy (P0044) is expressed in kWh. Operating time (P0043) accumulates only while enabled. Maintain floating-point accumulators internally and quantize only at the register boundary.
+Energia (P0044) em kWh. Tempo de operação (P0043) acumula apenas enquanto habilitado. Manter acumuladores em ponto flutuante e quantizar somente na fronteira dos registradores.
 
-### 4.7. Network feedback
+### 4.7. Realimentação de rede
 
-P0681 represents normalized, signed frequency-equivalent feedback. Confirm its relationship to shaft speed in V/f mode. P0005 reports the output frequency magnitude.
+P0681 representa realimentação normalizada com sinal equivalente à frequência. Confirmar relação com rotação em V/f. P0005 informa magnitude da frequência de saída.
 
-## 5. Functional terminals
+## 5. Terminais funcionais
 
-### 5.1. Digital inputs
+### 5.1. Entradas digitais
 
-- DI1–DI4 are toggled through the UI.
-- P0012 reports their actual logical states.
-- Route inputs according to P0263–P0266 and the selected command source.
-- Implement reset on transition and general-enable interlocking.
-- Verify exact DI priority and polarity in chapter 15.
+- DI1–DI4 são acionadas pela GUI.
+- P0012 informa estados lógicos reais.
+- Rotear entradas por P0263–P0266 e fonte de comando selecionada.
+- Implementar reset por transição e intertravamento de habilitação geral.
+- Verificar prioridade e polaridade exatas das DI no capítulo 15.
 
-### 5.2. Analog input
+### 5.2. Entrada analógica
 
-AI1 accepts voltage or current according to the selected signal type. Normalize to percentage and apply gain, offset and filtering according to the manual. P0018 reports the processed value.
+AI1 aceita tensão ou corrente conforme tipo de sinal. Normalizar em percentual e aplicar ganho, offset e filtragem conforme manual. P0018 informa valor processado.
 
-Use AI1 as the reference only when configured. Support factory remote AI/DI settings, not only network presets.
+Usar AI1 como referência somente quando configurada. Suportar configuração remota de fábrica AI/DI, não apenas perfis de rede.
 
-### 5.3. Digital outputs
+### 5.3. Saídas digitais
 
-Recompute DO1 and DO2 on every tick according to P0275/P0276.
+Recalcular DO1 e DO2 a cada tick conforme P0275/P0276.
 
-| Configuration | Behavior |
+| Configuração | Comportamento |
 | --- | --- |
-| Factory DO1 | No fault |
-| Factory DO2 | Frequency above threshold, with P0287/P0288 hysteresis |
-| Network option 20 | Follow corresponding bits of P0695 |
+| DO1 de fábrica | Sem falha |
+| DO2 de fábrica | Frequência acima do limiar, com histerese P0287/P0288 |
+| Opção de rede 20 | Seguir bits correspondentes de P0695 |
 
-### 5.4. Analog output
+### 5.4. Saída analógica
 
-AO1 follows the process variable selected by P0251 or the network registers P0696/P0697/P0698, with gain and the configured voltage/current range applied.
+AO1 segue variável selecionada por P0251 ou registradores P0696/P0697/P0698, com ganho e faixa de tensão/corrente configurada.
 
-For network-controlled output, 32767 represents 100%. P0014 reports percentage.
+Para saída controlada por rede, 32767 representa 100%. P0014 informa percentual.
 
-The implementation follows table 15.3 for speed and torque normalization. AO current and power scales use motor current/voltage as representative proxies for inverter ratings P0295/P0296. DO threshold hysteresis uses P0288 ± P0287. AI1 uses the factory dead-zone-inactive mapping between P0133 and P0134. Unused I/O bits remain zero.
+Implementação segue tabela 15.3 para normalização de velocidade e torque. Escalas AO de corrente/potência usam corrente/tensão do motor como aproximação de P0295/P0296. Histerese DO usa P0288 ± P0287. AI1 usa mapeamento de fábrica sem zona morta entre P0133 e P0134. Bits I/O não utilizados permanecem zero.
 
-## 6. Communication watchdog
+## 6. Watchdog de comunicação
 
-Only one transport is active. Arm the watchdog after the first valid telegram, use monotonic elapsed time and disable it when the configured timeout is zero.
+Apenas um transporte ativo. Armar watchdog após primeiro telegrama válido, usar tempo monotônico e desabilitar quando timeout configurado é zero.
 
-| Transport | Timeout parameter | Alarm | Fault | State |
+| Transporte | Parâmetro de timeout | Alarme | Falha | Estado |
 | --- | --- | --- | --- | --- |
 | RTU | P0314 | A0128 | F0228 | P0316 |
 | TCP | P0806 | A0149 | F0249 | P0801 |
 
-### 6.1. Error action (P0313)
+### 6.1. Ação de erro (P0313)
 
-| Value | Action |
+| Valor | Ação |
 | ---: | --- |
-| 0 | No action |
-| 1 | Ramp stop |
-| 2 | General disable / coast |
-| 3 | Switch to local |
-| 4 | Switch to local retaining command and reference under documented conditions |
-| 5 | Latch a fault regardless of command source |
+| 0 | Sem ação |
+| 1 | Parada por rampa |
+| 2 | Desabilitação geral / roda livre |
+| 3 | Mudar para local |
+| 4 | Mudar para local retendo comando e referência nas condições documentadas |
+| 5 | Reter falha independentemente da fonte de comando |
 
-For option 4, implement the supported HMI path; retention applies only under documented HMI/three-wire and HMI/electronic-potentiometer conditions. Unsupported combinations cannot claim retention.
+Para opção 4, implementar caminho IHM suportado; retenção só nas condições documentadas IHM/três fios e IHM/potenciômetro eletrônico. Combinações não suportadas não garantem retenção.
 
-Clear communication alarms on valid traffic recovery. Latched faults require reset after the cause clears. No timeout occurs during initial idle.
+Limpar alarmes ao recuperar tráfego válido. Falhas retidas exigem reset após remover causa. Não ocorre timeout durante ociosidade inicial.
 
-### 6.2. Communication interruption
+### 6.2. Interrupção de comunicação
 
-UI interruption drops actual responses and does not refresh the watchdog for dropped traffic. A separate TCP disconnect scenario may close connections. Re-enabling communication permits requests again.
+Interrupção pela GUI descarta respostas reais e não atualiza watchdog. Cenário separado de desconexão TCP pode fechar conexões. Reabilitar comunicação permite requisições novamente.
 
-TCP module-access fault A0148/F0248 is injectable. P0849 reinitializes the virtual Ethernet interface and returns to zero.
+Alarme/falha de acesso TCP A0148/F0248 pode ser injetado. P0849 reinicializa interface Ethernet virtual e retorna a zero.
 
-## 7. Fault injection
+## 7. Injeção de falhas
 
-| Code | Injected condition |
+| Código | Condição injetada |
 | --- | --- |
-| F0021 | Undervoltage |
-| F0022 | Overvoltage |
-| F0051 | IGBT overtemperature |
-| F0070 | Overcurrent |
-| F0072 | Motor overload |
+| F0021 | Subtensão |
+| F0022 | Sobretensão |
+| F0051 | Sobretemperatura IGBT |
+| F0070 | Sobrecorrente |
+| F0072 | Sobrecarga do motor |
 
-Communication faults from section 6 are also supported. The simulation panel synchronizes alarm/fault codes and the status word. Maintain current and last fault; clearing the injected cause is separate from resetting the drive.
+Falhas de comunicação da seção 6 também são suportadas. Painel sincroniza códigos de alarme/falha e palavra de estado. Manter falha atual e última; remover causa injetada é separado do reset.
 
-Verify priority, multiple-fault behavior and exact code labels in chapter 18. The initial policy allows one active injected fault/alarm at a time. The supply slider and mechanical load represent environmental inputs; automatic physical protection curves are outside scope.
+Verificar prioridade, múltiplas falhas e rótulos no capítulo 18. Política inicial permite uma falha e um alarme injetados ativos. Tensão de alimentação e carga representam entradas ambientais; curvas automáticas de proteção física fora do escopo.
 
-## 8. Verification
+## 8. Verificação
 
-- Fake-clock ramp start, stop, reversal and limits.
-- Local/remote routing and all supported control/status masks.
-- Signed scaling, no-load and nominal trends.
-- Zero output when disabled and monotonic energy accumulation.
-- DI actions and AO/DO routing.
-- Watchdog initial idle, recovery and all P0313 actions.
-- Fault reset and prevention of unexpected restart.
+- Partida, parada, reversão e limites com relógio simulado.
+- Roteamento local/remoto e máscaras de controle/estado suportadas.
+- Escala com sinal, tendências a vazio e nominais.
+- Saída zero quando desabilitada e energia acumulada monotonicamente.
+- Ações DI e roteamento AO/DO.
+- Ociosidade inicial, recuperação do watchdog e ações P0313.
+- Reset e prevenção de religamento inesperado.
 
-Compare representative traces against a physical CFW500 when available.
+Comparar capturas representativas com CFW500 físico quando disponível.
 
-## 9. Implementation boundaries
+## 9. Limites da implementação
 
-- The headless clock is advanced by the caller; use 20 ms ticks for timed scenarios.
-- Electrical output and shaft speed drop to zero immediately on general disable or fault; shaft coasting is not modeled.
-- Quick stop uses normal ramp deceleration in the scalar approximation, not a safety function.
-- The supply slider updates DC-link voltage; electrical protection events are injected, not automatically inferred.
-- Watchdog actions are modeled, but actual telegram suppression and TCP reconnect behavior require transport adapters. P0806 scaling is provisional.
-- One injected alarm and fault cause can coexist; the first fault remains latched until reset, with injected alarms taking precedence over communication alarms.
-- Hardware validation remains pending. See the [development guide](development.md) for running the tests.
+- Relógio sem GUI avançado pelo chamador; usar ticks de 20 ms em cenários temporizados.
+- Saída elétrica e rotação caem imediatamente a zero na desabilitação geral ou falha; roda livre não modelada.
+- Parada rápida usa desaceleração normal na aproximação escalar, não função de segurança.
+- Tensão de alimentação atualiza link DC; proteções elétricas são injetadas, não inferidas automaticamente.
+- Ações do watchdog modeladas; supressão real de telegramas e reconexão TCP dependem dos adaptadores. Escala P0806 provisória.
+- Uma causa de alarme e uma de falha injetadas podem coexistir; primeira falha retida até reset, alarmes injetados têm precedência sobre alarmes de comunicação.
+- Validação física pendente. Consulte o [guia de desenvolvimento](development.md) para executar testes.
 
 ---
 
-[Project overview](../README.md) · [Parameter specification](parameter-specification.md) · [Architecture](architecture.md)
+[Visão geral](../README.md) · [Especificação de parâmetros](parameter-specification.md) · [Arquitetura](architecture.md)
