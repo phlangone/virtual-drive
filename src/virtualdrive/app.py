@@ -4,8 +4,17 @@ import tempfile
 from pathlib import Path
 
 from PySide6.QtCore import QSettings, QTimer
+from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication
 from .ui.main_window import MainWindow
+
+
+def set_app_icon(app):
+    # O recurso fica ao lado do módulo também no pacote congelado.
+    icon = QIcon(str(Path(__file__).with_name('assets') / 'hmi.svg'))
+    if icon.isNull():
+        raise RuntimeError('Ícone da aplicação indisponível')
+    app.setWindowIcon(icon)
 
 
 def smoke_test(marker):
@@ -14,6 +23,7 @@ def smoke_test(marker):
         settings = QSettings(str(Path(tmp) / "smoke.ini"), QSettings.Format.IniFormat)
         app = QApplication([sys.argv[0]])
         app.setApplicationName("VirtualDrive")
+        set_app_icon(app)
         window = MainWindow(settings=settings)
         stage = 0
         failures = []
@@ -62,6 +72,7 @@ def main():
         return smoke_test(sys.argv[2])
     app=QApplication(sys.argv)
     app.setApplicationName("VirtualDrive")
+    set_app_icon(app)
     app.setOrganizationName("VirtualDrive")
     window=MainWindow()
     window.show()

@@ -23,5 +23,8 @@ build = ["PyInstaller==6.16.0", "packaging==25.0"]
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+virtualdrive = ["assets/*.svg"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]

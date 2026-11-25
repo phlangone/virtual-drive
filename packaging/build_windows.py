@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import zipfile
+import struct
 
 from packaging.version import Version
 
@@ -59,6 +60,42 @@ def collect_notices(bundle):
     shutil.copy2(ROOT / "packaging" / "START_HERE.md", bundle / "START_HERE.md")
 
 
+def build_icon():
+    """Gera ICO multirresolução a partir do SVG original da aplicação."""
+    from PySide6.QtCore import QBuffer, QIODevice, Qt, QRectF
+    from PySide6.QtGui import QImage, QPainter
+    from PySide6.QtSvg import QSvgRenderer
+
+    svg = ROOT / "src" / "virtualdrive" / "assets" / "hmi.svg"
+    renderer = QSvgRenderer(str(svg))
+    if not renderer.isValid():
+        raise RuntimeError("SVG do ícone inválido")
+    images = []
+    for size in (16, 24, 32, 48, 64, 128, 256):
+        image = QImage(size, size, QImage.Format.Format_ARGB32)
+        image.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(image)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        renderer.render(painter, QRectF(0, 0, size, size))
+        painter.end()
+        buf = QBuffer()
+        buf.open(QIODevice.OpenModeFlag.WriteOnly)
+        if not image.save(buf, "PNG"):
+            raise RuntimeError("Falha ao gerar PNG do ícone")
+        images.append((size, bytes(buf.data())))
+    header = struct.pack("<HHH", 0, 1, len(images))
+    offset = 6 + 16 * len(images)
+    entries = []
+    for size, data in images:
+        dim = size % 256
+        entries.append(struct.pack("<BBBBHHII", dim, dim, 0, 0, 1, 32, len(data), offset))
+        offset += len(data)
+    path = ROOT / "build" / "VirtualDrive.ico"
+    path.parent.mkdir(exist_ok=True)
+    path.write_bytes(header + b"".join(entries) + b"".join(data for _, data in images))
+    return path
+
+
 def main():
     if sys.platform != "win32" or platform.machine().lower() not in ("amd64", "x86_64"):
         raise RuntimeError("Build on Windows x64")
@@ -67,10 +104,14 @@ def main():
     if os.environ.get("GITHUB_REF_TYPE") == "tag" and os.environ.get("GITHUB_REF_NAME") != tag:
         raise RuntimeError(f"Tag must match package version: {tag}")
     OUTPUT.mkdir(exist_ok=True)
+    icon = build_icon()
     subprocess.run([
         sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean",
         "--onedir", "--windowed", "--name", "VirtualDrive",
         "--copy-metadata", "virtualdrive",
+        "--collect-data", "virtualdrive",
+        "--hidden-import", "PySide6.QtSvg",
+        "--icon", str(icon),
         "--distpath", str(DIST), "--workpath", str(ROOT / "build" / "pyinstaller"),
         "--specpath", str(ROOT / "build"),
         str(ROOT / "packaging" / "launcher.py"),
