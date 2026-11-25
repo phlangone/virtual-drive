@@ -1,0 +1,27 @@
+# Laboratórios do VirtualDrive
+
+Roteiros práticos de utilização e validação do simulador. A versão de referência desta sequência é [v0.1.0-beta.1](https://github.com/phlangone/virtual-drive/releases/tag/v0.1.0-beta.1).
+
+Utilize o executável da release, não a aplicação iniciada pelo Python. Não é necessário modificar o código do simulador para realizar os ensaios.
+
+| Nº | Laboratório | Situação |
+| --- | --- | --- |
+| 01 | [Operação local](01-local-operation/README.md) | Aprovado qualitativamente pelo usuário |
+| 02 | Entradas e saídas virtuais | Planejado |
+| 03 | Modbus RTU via USB/UART | Planejado |
+| 04 | Modbus RTU via RS485 | Planejado |
+| 05 | Modbus TCP com ESP32 físico | Planejado |
+| 06 | Modbus TCP com Wokwi | Planejado |
+| 07 | Falhas de comunicação | Planejado |
+
+## Método
+
+Cada laboratório contém objetivo, pré-requisitos, configuração, procedimento, resultados esperados e critérios de aceitação. Registre os resultados observados separadamente das previsões. Não marque um ensaio como aprovado antes de executá-lo.
+
+Ao identificar um desvio, registre versão, sistema operacional, configuração, passos para reproduzir, resultado esperado/observado e evidências no [GitHub Issues](https://github.com/phlangone/virtual-drive/issues/new/choose). Use o identificador do laboratório e do ensaio no título. Não inclua informações pessoais ou confidenciais nas capturas.
+
+Os resultados serão consolidados para a próxima versão. Problemas impeditivos poderão justificar uma correção antecipada. O código da versão publicada permanece imutável.
+
+Os ensaios validam um emulador educacional, não a equivalência elétrica ou a segurança de um CFW500 físico.
+
+[Voltar ao projeto](../README.md)
