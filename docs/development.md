@@ -1,6 +1,6 @@
 # Development guide
 
-**Milestone:** 05 — Desktop interface
+**Milestone:** 06 — Packaging and distribution
 
 The headless drive responds to parameter commands and explicit simulation ticks. Headless RTU and TCP servers and the optional Qt Widgets desktop application are available.
 
@@ -70,7 +70,7 @@ print(drive.store.read_raw(681))  # expected [4096]
 - Source routing, ramps, I/O, fault latching and watchdog logic are implemented in the headless model. Only an explicit valid-telegram notification arms/refreshes the watchdog; adapters will provide it.
 - RTU/TCP exclusivity is enforced by DriveModel; use its write methods rather than writing directly to its internal store.
 - Remaining simplifications: quick stop uses the normal deceleration ramp, no separate shaft coast model, supply voltage changes DC-link telemetry but does not generate automatic protection events, fixed 4-pole model, and AO current/power scales use representative motor ratings as proxies for P0295/P0296. No automatic electrical protection curves.
-- Milestone 02 CI passed (Windows and Linux workflow matrix). Milestone 03 CI passed; milestone 04 CI passed (142 Linux / 141 Windows, one platform skip). Milestone 05 CI and physical validation remain pending.
+- Milestone 02 CI passed (Windows and Linux workflow matrix). Milestone 03 CI passed; milestone 04 CI passed (142 Linux / 141 Windows, one platform skip). Milestone 05 CI passed; physical validation remains pending. Milestone 06 packaging CI is pending.
 - See [RTU](rtu-lab.md) and [TCP](tcp-transport.md) for headless server configuration and verification.
 
-[Project overview](../README.md) · [Parameter specification](parameter-specification.md)
+[Project overview](../README.md) · [Parameter specification](parameter-specification.md) · [Release process](release-process.md)

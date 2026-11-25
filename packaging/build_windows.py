@@ -34,6 +34,9 @@ def collect_notices(bundle):
     notices = bundle / "licenses"
     notices.mkdir()
     report = []
+    python_license = Path(sys.base_prefix) / "LICENSE.txt"
+    if python_license.is_file():
+        shutil.copy2(python_license, notices / "Python-LICENSE.txt")
     for name in RUNTIME:
         dist = metadata.distribution(name)
         folder = notices / name
@@ -94,7 +97,8 @@ def main():
                        env=env, check=True, timeout=90)
         if not marker.is_file():
             raise RuntimeError("Frozen GUI did not complete the smoke test")
-    digest = hashlib.file_digest(archive.open("rb"), "sha256").hexdigest()
+    with archive.open("rb") as stream:
+        digest = hashlib.file_digest(stream, "sha256").hexdigest()
     checksum = OUTPUT / (archive.name + ".sha256")
     checksum.write_text(f"{digest}  {archive.name}\n", encoding="ascii")
     print(f"Validated {archive.name}")

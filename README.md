@@ -3,7 +3,7 @@
 Educational desktop emulator inspired by the WEG CFW500 frequency inverter. It exposes a functional subset of the drive's parameters over real Modbus RTU or TCP connections so students can develop and test embedded firmware, PLC logic and supervisory applications without a physical drive.
 
 > [!NOTE]
-> **Development status:** Milestone 05: desktop UI implemented; RTU/TCP CI passed, GUI CI and physical validation pending. No portable executable has been released.
+> **Development status:** Milestone 06: desktop and communication CI passed; portable Windows beta pipeline under validation. Physical validation pending.
 
 ## Capabilities and roadmap
 
@@ -12,6 +12,12 @@ Educational desktop emulator inspired by the WEG CFW500 frequency inverter. It e
 - Portable Windows release.
 - English and Brazilian Portuguese interface.
 - ESP32 integration examples.
+
+## Download and feedback
+
+- [Releases](https://github.com/phlangone/virtual-drive/releases): Windows x64 ZIP and SHA-256 when a release is published.
+- [Report a bug or suggest an improvement](https://github.com/phlangone/virtual-drive/issues/new/choose).
+- [Release process](docs/release-process.md): versioning, CI/CD, testing and feedback triage.
 
 ## Documentation
 
@@ -24,6 +30,7 @@ Educational desktop emulator inspired by the WEG CFW500 frequency inverter. It e
 | [Modbus RTU laboratory](docs/rtu-lab.md) | Serial server and physical test procedure |
 | [Modbus TCP transport](docs/tcp-transport.md) | TCP configuration, lifecycle and verification |
 | [Desktop interface](docs/desktop-ui.md) | Virtual bench, preferences and GUI architecture |
+| [Release process](docs/release-process.md) | Versioning, CI/CD and feedback |
 | [Development guide](docs/development.md) | Local setup, tests and current implementation status |
 
 ## License

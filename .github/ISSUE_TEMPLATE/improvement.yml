@@ -1,0 +1,24 @@
+name: Improvement / Sugestão de melhoria
+description: Suggest a feature, usability change or educational improvement.
+title: "[Enhancement]: "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case / Problema ou caso de uso
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Suggested improvement / Melhoria sugerida
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Expected behavior / Comportamento esperado
+  - type: input
+    id: version
+    attributes:
+      label: Version / Versão

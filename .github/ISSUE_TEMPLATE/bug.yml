@@ -1,0 +1,44 @@
+name: Bug report / Relatar erro
+description: Report unexpected behavior in VirtualDrive.
+title: "[Bug]: "
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Version / Versão
+      description: See the application status bar or release tag.
+      placeholder: v0.1.0-beta.1
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: OS / Sistema operacional
+      placeholder: Windows 11 x64
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area / Área
+      options: [Workspace, Parameters, RTU, TCP, Diagnostics, Settings, Packaging, Other]
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / Passos para reproduzir
+      description: Include preset, parameters, operations and relevant register addresses.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs actual / Esperado x observado
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Logs or screenshots / Logs ou capturas
+      description: Remove passwords, personal data and confidential network information.
