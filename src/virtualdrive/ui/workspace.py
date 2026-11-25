@@ -1,4 +1,4 @@
-"""The main virtual bench: functional HMI, live data, terminals and faults."""
+"""Bancada virtual principal: IHM funcional, dados em tempo real, terminais e falhas."""
 from PySide6.QtCore import Qt, QSignalBlocker
 from PySide6.QtWidgets import (
     QWidget, QLabel, QPushButton, QFrame, QGroupBox, QGridLayout, QHBoxLayout,

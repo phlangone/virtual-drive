@@ -1,4 +1,4 @@
-"""Restrained native desktop palette, with an independent dark HMI display."""
+"""Paleta desktop discreta, com display escuro independente da IHM."""
 from PySide6.QtGui import QColor, QPalette
 
 

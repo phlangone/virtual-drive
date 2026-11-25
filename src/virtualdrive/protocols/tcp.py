@@ -1,4 +1,4 @@
-"""Modbus TCP server, using the same register context as RTU."""
+"""Servidor Modbus TCP, com o mesmo contexto de registradores do RTU."""
 import asyncio
 from dataclasses import dataclass
 from ipaddress import IPv4Address
@@ -30,10 +30,10 @@ class _RejectConnection(asyncio.Protocol):
 
 
 class LimitedTcpServer(ModbusTcpServer):
-    """Bound admission using the pinned PyModbus 3.11.4 transport hook.
+    """Limitar admissão pelo ponto de extensão do PyModbus 3.11.4 fixado.
 
-    Reject before the library registers a fifth request handler. The normal
-    PyModbus path owns connection cleanup, decoding and response framing.
+    Rejeitar antes que a biblioteca registre um quinto processador de requisições.
+    O fluxo normal do PyModbus cuida da limpeza, decodificação e enquadramento.
     """
     MAX_CLIENTS = 4
 
@@ -50,7 +50,7 @@ class TcpAdapter(AdapterRuntime):
 
     @property
     def restart_required(self):
-        return False  # Ethernet register settings never change host binding.
+        return False  # Configurações Ethernet dos registradores nunca alteram o endereço de escuta do computador.
 
     @property
     def bound_port(self):

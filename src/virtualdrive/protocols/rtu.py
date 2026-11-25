@@ -1,4 +1,4 @@
-"""Asynchronous single-device Modbus RTU server using PyModbus."""
+"""Servidor assíncrono Modbus RTU de dispositivo único usando PyModbus."""
 from dataclasses import dataclass
 
 from pymodbus.server import ModbusSerialServer

@@ -1,4 +1,4 @@
-"""Desktop composition root; Qt widgets only consume immutable snapshots."""
+"""Composição da aplicação desktop; widgets Qt consomem apenas snapshots imutáveis."""
 from PySide6.QtCore import Qt, QSettings, QSize
 from PySide6.QtWidgets import (
     QApplication,QMainWindow,QWidget,QHBoxLayout,QVBoxLayout,QLabel,

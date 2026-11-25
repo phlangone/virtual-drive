@@ -1,4 +1,4 @@
-"""Bilingual display names for the supported enum subset."""
+"""Rótulos bilíngues para o subconjunto de enumerações suportadas."""
 from virtualdrive.devices.cfw500.catalog import MOTOR_POWER_KW
 
 DI = {0:("Unused","Sem função"),1:("Run/stop","Gira/para"),2:("Enable","Habilita geral"),

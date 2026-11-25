@@ -1,4 +1,4 @@
-"""Shared timing, packet tracing and adapter ownership."""
+"""Temporização, captura de pacotes e propriedade dos adaptadores compartilhadas."""
 import asyncio
 from collections import deque
 from contextlib import suppress
@@ -14,7 +14,7 @@ class PacketTrace:
 
 
 class AdapterRuntime:
-    """One owner loop and one live transport per drive instance."""
+    """Um loop proprietário e um transporte ativo por instância de inversor."""
     def __init__(self, drive, source):
         self.drive = drive
         self.source = source
