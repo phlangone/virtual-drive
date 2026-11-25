@@ -30,7 +30,7 @@ Rótulos dos terminais na bancada são neutros (DI1–DI4, DO1–DO2, AI1, AO1).
 
 Modo remoto fixo; não exige servidor Modbus. DI1 gira/para, DI2 sentido (ON horário, OFF anti-horário), DI3 reset, DI4 JOG, AI1 referência 0–10 V (0 V = P0133; 10 V = P0134), AO1 realimentação da frequência absoluta de saída 0–10 V relativa a P0134. DO1 indica ausência de falha e DO2 frequência acima de Fx (P0288, com histerese). Entradas iniciam inativas. IHM exibe telemetria sem sobrepor comandos dos terminais. Primeira rampa selecionada. Perfil didático, não perfil de fábrica WEG.
 
-Preferências, geometria e escolhas de conexão persistem via Qt QSettings. Parâmetros e telemetria permanecem na sessão; importação/exportação persistente e decodificação exaustiva adiadas. Nomes dos parâmetros e opções suportadas são bilíngues; notas originais de manuais e exceções de baixo nível podem permanecer em inglês.
+Preferências, geometria e escolhas de conexão persistem via Qt QSettings. Parâmetros e telemetria permanecem na sessão; importação/exportação persistente e decodificação exaustiva adiadas. Nomes dos parâmetros e opções suportadas são bilíngues; notas do catálogo e referências são apresentadas em português, independentemente do idioma selecionado. Mensagens de exceções de baixo nível podem permanecer em inglês.
 
 ## Concorrência
 

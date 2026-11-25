@@ -4,7 +4,7 @@
 
 VirtualDrive usa tags de versão imutáveis. A versão do pacote em pyproject.toml é a fonte única (PEP 440); a tag de distribuição usa formato compatível com SemVer, ex.: 0.1.0b1 → v0.1.0-beta.1. GUI e identificação FC43 leem a versão instalada. Nunca reutilize ou mova tag publicada.
 
-Alvo inicial: beta portátil Windows x64. Extraia ZIP completo e execute VirtualDrive.exe. Sem instalador, Python separado ou configuração automática de rede. Build PyInstaller em diretório mantém DLLs, plugins Qt e avisos. Preferências ficam no perfil do usuário, não na pasta portátil.
+Alvo inicial: beta portátil Windows x64. Extraia ZIP completo e execute VirtualDrive.exe. Sem instalador, Python separado ou configuração automática de rede. Build PyInstaller em diretório mantém DLLs, plugins Qt e avisos. Preferências ficam no perfil do usuário, não na pasta portátil. O ícone vetorial original, inspirado na IHM do CFW500, é incluído como recurso da aplicação e convertido em ICO multirresolução para o executável durante o build.
 
 ## CI/CD
 

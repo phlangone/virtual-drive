@@ -124,6 +124,8 @@ Valores representativos, não padrões universais de fábrica; quatro polos fixo
 
 Configurações locais mantêm valores de fábrica. São perfis do simulador, não resets de fábrica.
 
+O perfil DIO/AIO (`io-ready`) usa P0220=1, P0222=1, P0226=4, P0227=1, P0228=2 e P0105=0, com terminais configurados conforme o [guia da interface](desktop-ui.md).
+
 ## I/O virtual
 
 | Parâmetro | Significado | Acesso | Padrão | Opções suportadas |

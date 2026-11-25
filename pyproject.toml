@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "virtualdrive"
 version = "0.1.0b1"
-description = "Educational CFW500-inspired drive emulator"
+description = "Emulador educacional de inversor inspirado no CFW500"
 readme = "README.md"
 requires-python = ">=3.11"
 license = {file = "LICENSE"}

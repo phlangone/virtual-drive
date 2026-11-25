@@ -12,6 +12,7 @@ os.environ.setdefault("QT_QPA_PLATFORM","offscreen")
 from PySide6.QtCore import QSettings, QObject, Signal
 from PySide6.QtWidgets import QApplication
 
+from virtualdrive.app import set_app_icon
 from virtualdrive.controller import Session
 from virtualdrive.ui.main_window import MainWindow
 from virtualdrive.ui.worker import Worker
@@ -130,3 +131,9 @@ def test_frequency_axis_headroom(values):
             assert low<min(values)
     assert ticks[0]==low and ticks[-1]==high
     assert all(b>a for a,b in zip(ticks,ticks[1:]))
+
+
+def test_application_icon(app):
+    set_app_icon(app)
+    assert not app.windowIcon().isNull()
+    assert not app.windowIcon().pixmap(32, 32).isNull()
