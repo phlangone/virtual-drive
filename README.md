@@ -19,6 +19,10 @@ Emulador educacional para desktop inspirado no inversor de frequência WEG CFW50
 - [Relatar um erro ou sugerir uma melhoria](https://github.com/phlangone/virtual-drive/issues/new/choose).
 - [Processo de publicação](docs/release-process.md): versionamento, CI/CD, testes e triagem de feedback.
 
+## Laboratórios práticos
+
+Os [laboratórios](labs/README.md) utilizam versões publicadas do VirtualDrive e permitem reproduzir ensaios, registrar evidências e reportar problemas.
+
 ## Documentação
 
 | Documento | Conteúdo |
