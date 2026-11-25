@@ -1,11 +1,11 @@
 # Registro de execução — LAB02
 
-**Estado:** não executado.
+**Estado:** validação qualitativa confirmada pelo usuário em 25/11/2026. Não foram fornecidas medições ou evidências individuais.
 
 | Campo | Registro |
 | --- | --- |
 | Versão | v0.1.0-beta.1 |
-| Data | |
+| Data | 25/11/2026 (confirmação) |
 | Sistema operacional | |
 | Executável da release | |
 
@@ -17,10 +17,10 @@
 | E04 | Remapeamento DO2 e histerese | |
 | E05 | JOG 5 Hz, reset por DI3 e DO1 sem falha | |
 
-**Conclusão:** pendente.
+**Conclusão:** aprovado pelo usuário; sem divergências relatadas. Valores observados e condições detalhadas não registrados. Não constitui validação física de um CFW500.
 
 ## Feedback
 
-- Desvios:
+- Desvios: nenhum relatado.
 - Sugestões:
 - Issues:

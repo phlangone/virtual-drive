@@ -1,6 +1,6 @@
 # Laboratório 02 — Entradas e saídas virtuais
 
-**Versão:** v0.1.0-beta.1 · **Estado:** execução pendente  
+**Versão:** v0.1.0-beta.1 · **Estado:** validação confirmada pelo usuário  
 **Duração estimada:** 15–20 minutos.
 
 ## Objetivo
