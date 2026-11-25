@@ -1,23 +1,23 @@
-# Release process
+# Processo de publicação
 
-## Policy
+## Política
 
-VirtualDrive uses versioned, immutable release tags. The package version is the single source in pyproject.toml (PEP 440); the release tag uses a SemVer-compatible spelling, e.g. 0.1.0b1 → v0.1.0-beta.1. The GUI and FC43 identity read the installed package version. Never reuse or move a published tag.
+VirtualDrive usa tags de versão imutáveis. A versão do pacote em pyproject.toml é a fonte única (PEP 440); a tag de distribuição usa formato compatível com SemVer, ex.: 0.1.0b1 → v0.1.0-beta.1. GUI e identificação FC43 leem a versão instalada. Nunca reutilize ou mova tag publicada.
 
-Initial target: Windows x64 portable beta. Extract the complete ZIP and run VirtualDrive.exe. No installer, separate Python or automatic network configuration. The directory-based PyInstaller build retains DLLs, Qt plugins and notices. Settings stay in the user profile, not the portable folder.
+Alvo inicial: beta portátil Windows x64. Extraia ZIP completo e execute VirtualDrive.exe. Sem instalador, Python separado ou configuração automática de rede. Build PyInstaller em diretório mantém DLLs, plugins Qt e avisos. Preferências ficam no perfil do usuário, não na pasta portátil.
 
 ## CI/CD
 
-- On push or PR, Tests runs the Windows/Linux suite.
-- On PR to main, Windows package and release builds a ZIP and tests the extracted EXE with an offscreen Qt session. The PR also has its independent Tests check. The package artifact is downloadable for 14 days.
-- On manual workflow dispatch, run tests and package, without publishing a release.
-- On a version tag push, run the complete Windows/Linux tests, verify that the tagged commit is contained in main, check version/tag consistency, build and smoke-test the extracted Windows ZIP, generate SHA-256, then create a draft GitHub Release.
-- Only the release job has contents: write. Tag publication does not happen on PRs.
-- The maintainer reviews the draft, performs manual acceptance and publishes it. This intentional approval gate avoids distributing unreviewed binaries. If the workflow fails, investigate the Actions log; do not publish a broken draft.
+- Em push ou PR, Tests executa suíte Windows/Linux.
+- Em PR para main, Windows package and release gera ZIP e testa EXE extraído com sessão Qt offscreen. PR também tem verificação Tests independente. Artefato disponível por 14 dias.
+- Em execução manual do workflow, executa testes e empacota sem publicar.
+- Em push de tag de versão, executa testes completos Windows/Linux, verifica se commit pertence a main, confere versão/tag, gera e testa ZIP extraído Windows, calcula SHA-256 e cria rascunho de release GitHub.
+- Apenas job release tem contents: write. PRs não publicam tags.
+- Mantenedor revisa rascunho, faz aceitação manual e publica. Essa aprovação evita distribuir binários sem revisão. Se workflow falhar, investigar logs; não publicar rascunho inválido.
 
-## First beta
+## Primeira beta
 
-After the pipeline PR passes CI and is merged, update main locally and check its Actions status:
+Após aprovação do CI e merge do PR do pipeline, atualize main localmente e confira Actions:
 
 ```bash
 git switch main
@@ -26,30 +26,30 @@ git tag -a v0.1.0-beta.1 -m "VirtualDrive 0.1.0 beta 1"
 git push origin v0.1.0-beta.1
 ```
 
-Use a new commit/version and new tag for any fix to a published version. Do not move existing tags. A rerun after an existing draft release was created can fail at the release creation step; inspect that draft rather than silently replacing its assets.
+Use novo commit/versão e nova tag para corrigir versão publicada. Não mova tags existentes. Reexecução após criar rascunho pode falhar na criação da release; inspecione o rascunho em vez de substituir arquivos silenciosamente.
 
-## Feedback and next releases
+## Feedback e próximas versões
 
-1. Collect reproducible bugs and improvement requests in GitHub Issues using the templates.
-2. Triage, reproduce, prioritize, assign a milestone/version, and link relevant issues in the implementation PR.
-3. Implement in feature branches. Include regression tests, update CHANGELOG.md, and bump pyproject.toml before tagging the next release.
-4. Review and merge approved PRs. Push the next tag, review the generated draft and publish.
+1. Colete erros reproduzíveis e melhorias no GitHub Issues pelos formulários.
+2. Faça triagem, reproduza, priorize, associe milestone/versão e vincule issues ao PR.
+3. Implemente em branches de funcionalidade. Inclua testes de regressão, atualize CHANGELOG.md e incremente pyproject.toml antes da próxima tag.
+4. Revise e incorpore PRs aprovados. Envie próxima tag, revise rascunho gerado e publique.
 
-Suggested version increments: beta.2 for the next preview, 0.1.0 for its first stable release once accepted, patch for compatible bug fixes, minor for compatible features, major for incompatible changes once stable. GitHub generated release notes complement the curated changelog.
+Incrementos sugeridos: beta.2 para próxima prévia, 0.1.0 para primeira estável após aceitação, patch para correções compatíveis, minor para funcionalidades compatíveis, major para mudanças incompatíveis após estabilidade. Notas automáticas GitHub complementam histórico revisado.
 
-## Manual release acceptance
+## Aceitação manual
 
-- [ ] Download/extract the actual ZIP on a clean Windows x64 machine without Python.
-- [ ] Start the app and inspect workspace at 1366×768, both languages/themes.
-- [ ] Check local operation, I/O, faults, all presets, and TCP via localhost.
-- [ ] Check physical RTU/TCP as hardware becomes available; disclose outstanding validation.
-- [ ] Verify SHA-256, included licenses and third-party corresponding-source obligations (especially Qt LGPL).
-- [ ] Confirm distribution visibility. Private repository releases are accessible only to authorized users; public access is a separate maintainer decision.
-- [ ] Review release notes and limitations. No code-signing certificate yet; Windows reputation warnings are possible.
+- [ ] Baixar/extrair ZIP real em Windows x64 limpo sem Python.
+- [ ] Abrir e inspecionar bancada em 1366×768, ambos idiomas/temas.
+- [ ] Verificar operação local, I/O, falhas, todos os perfis e TCP localhost.
+- [ ] Verificar RTU/TCP físicos quando houver hardware; declarar validações pendentes.
+- [ ] Conferir SHA-256, licenças incluídas e obrigações de código-fonte correspondente (especialmente LGPL Qt).
+- [ ] Confirmar visibilidade da distribuição. Releases de repositório privado só acessíveis a autorizados; acesso público é decisão separada.
+- [ ] Revisar notas e limitações. Sem certificado de assinatura; possíveis avisos de reputação Windows.
 
-To verify SHA-256 in PowerShell: `Get-FileHash .\VirtualDrive-v0.1.0-beta.1-windows-x64.zip -Algorithm SHA256`. Compare with the supplied .sha256 file.
+Verificação SHA-256 no PowerShell: `Get-FileHash .\VirtualDrive-v0.1.0-beta.1-windows-x64.zip -Algorithm SHA256`. Comparar com arquivo .sha256 fornecido.
 
-## Local build
+## Build local
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -e ".[dev,gui,build]"
@@ -57,6 +57,6 @@ To verify SHA-256 in PowerShell: `Get-FileHash .\VirtualDrive-v0.1.0-beta.1-wind
 .\.venv\Scripts\python.exe packaging/build_windows.py
 ```
 
-The script runs only on Windows x64 and writes release-assets/. The frozen smoke test exercises a real GUI session, local run/stop, TCP listener lifecycle and worker shutdown, using isolated settings and no physical equipment. It does not replace manual clean-machine testing or hardware verification.
+Script executa apenas em Windows x64 e grava em release-assets/. Teste básico do executável empacotado exercita sessão GUI real, gira/para local, ciclo de vida TCP e encerramento da thread, com configurações isoladas e sem hardware. Não substitui teste manual em máquina limpa ou verificação física.
 
-[README](../README.md) · [Development guide](development.md)
+[README](../README.md) · [Guia de desenvolvimento](development.md)
