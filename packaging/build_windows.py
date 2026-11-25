@@ -1,4 +1,4 @@
-"""Build and validate a Windows x64 portable distribution."""
+"""Gerar e validar distribuição portátil Windows x64."""
 import hashlib
 import importlib.metadata as metadata
 import os
@@ -44,7 +44,7 @@ def collect_notices(bundle):
         folder.mkdir()
         copied = 0
         for item in dist.files or ():
-            # Preserve wheel-supplied license / notice / copying text.
+            # Preservar textos de licença e avisos fornecidos pelo pacote wheel.
             if not any(part.lower().startswith(("license", "licence", "copying", "notice"))
                        for part in item.parts):
                 continue
@@ -124,7 +124,7 @@ def main():
         for path in sorted(bundle.rglob("*")):
             if path.is_file():
                 z.write(path, Path("VirtualDrive") / path.relative_to(bundle))
-    # Test the extracted ZIP, not just the build directory.
+    # Testar o ZIP extraído, não apenas o diretório de build.
     import tempfile
     with tempfile.TemporaryDirectory(prefix="virtualdrive-smoke-") as temp:
         temp = Path(temp)

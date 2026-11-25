@@ -1,4 +1,4 @@
-"""Launch the VirtualDrive desktop application and frozen-package smoke check."""
+"""Iniciar aplicação desktop VirtualDrive e teste básico do pacote congelado."""
 import sys
 import tempfile
 from pathlib import Path
@@ -18,7 +18,7 @@ def set_app_icon(app):
 
 
 def smoke_test(marker):
-    """Exercise the actual frozen UI, worker and TCP listener before shipping."""
+    """Exercitar GUI empacotada, thread de trabalho e escuta TCP antes da distribuição."""
     with tempfile.TemporaryDirectory() as tmp:
         settings = QSettings(str(Path(tmp) / "smoke.ini"), QSettings.Format.IniFormat)
         app = QApplication([sys.argv[0]])
@@ -50,7 +50,7 @@ def smoke_test(marker):
                 stage = 5
                 window.close()
 
-        # Avoid modal error dialogs in headless execution.
+        # Evitar diálogos modais de erro na execução sem tela.
         window.worker.error.disconnect(window.show_error)
         window.worker.error.connect(failed)
         window.worker.snapshot.connect(observe)

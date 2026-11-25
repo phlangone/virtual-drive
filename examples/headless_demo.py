@@ -1,4 +1,4 @@
-"""Run a simulated drive from a Python process (no serial/TCP yet)."""
+"""Executar inversor simulado em processo Python, sem abrir serial/TCP."""
 from virtualdrive.core.parameters import Source
 from virtualdrive.devices.cfw500.drive import DriveModel
 from virtualdrive.devices.cfw500.presets import Preset

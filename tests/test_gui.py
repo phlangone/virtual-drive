@@ -1,4 +1,4 @@
-"""Offscreen Qt smoke tests: all pages, both themes and languages."""
+"""Testes básicos Qt offscreen: todas as telas, ambos os temas e idiomas."""
 import os
 import time
 
@@ -48,7 +48,7 @@ def test_window_navigation_and_controls(app,tmp_path):
         window.update_snapshot(Session().snapshot())
         app.processEvents()
         assert window.navigation.count()==5
-        # Regression: navigation rows must not overlap, and the bench fills the viewport.
+        # Regressão: itens de navegação não podem se sobrepor e a bancada ocupa a área disponível.
         first=window.navigation.visualItemRect(window.navigation.item(0))
         second=window.navigation.visualItemRect(window.navigation.item(1))
         assert first.height()>=32 and second.top()>first.bottom()

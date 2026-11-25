@@ -1,4 +1,4 @@
-"""PyInstaller entry point (absolute import for frozen execution)."""
+"""Ponto de entrada PyInstaller (import absoluto para execução empacotada)."""
 from virtualdrive.app import main
 
 if __name__ == "__main__":

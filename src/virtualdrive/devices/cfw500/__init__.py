@@ -1,1 +1,1 @@
-"""Representative CFW500 device profile."""
+"""Modelo educacional do inversor CFW500."""

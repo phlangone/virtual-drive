@@ -1,4 +1,4 @@
-"""Exercise actual PyModbus request PDUs against the model-backed context."""
+"""Exercitar PDUs reais do PyModbus no contexto associado ao modelo."""
 import asyncio
 
 import pytest

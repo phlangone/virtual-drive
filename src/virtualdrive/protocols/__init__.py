@@ -1,1 +1,1 @@
-"""Communication adapters. The device model remains transport-independent."""
+"""Adaptadores de comunicação independentes do modelo do equipamento."""

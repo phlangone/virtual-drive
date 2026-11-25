@@ -1,4 +1,4 @@
-"""VirtualDrive educational emulator."""
+"""Emulador educacional VirtualDrive."""
 from importlib.metadata import version, PackageNotFoundError
 
 try:

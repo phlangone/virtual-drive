@@ -1,1 +1,1 @@
-"""Supported virtual industrial devices."""
+"""Modelos de equipamentos virtuais."""
