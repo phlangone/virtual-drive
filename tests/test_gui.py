@@ -15,6 +15,7 @@ from PySide6.QtWidgets import QApplication
 from virtualdrive.controller import Session
 from virtualdrive.ui.main_window import MainWindow
 from virtualdrive.ui.worker import Worker
+from virtualdrive.ui.trend import frequency_axis
 
 
 class FakeWorker(QObject):
@@ -63,7 +64,9 @@ def test_window_navigation_and_controls(app,tmp_path):
         assert fake.calls[-1]==("di",1,True)
         window.parameters.search.setText("P0100")
         assert window.parameters.table.rowCount()==1
+        assert window.parameters.table.columnWidth(1)==340
         assert window.parameters.table.columnWidth(2)==240
+        assert window.preset.findData('io-ready')>=0
         assert window.parameters.edit.isEnabled()
         window.parameters.search.setText("P0682")
         assert not window.parameters.edit.isEnabled()
@@ -111,3 +114,15 @@ def test_real_worker_snapshots_and_shutdown(app):
     finally:
         worker.shutdown()
         until(lambda:bool(closed))
+
+
+@pytest.mark.parametrize("values", [[], [0], [30,30], [-30,-30], [-60,30], [0,500]])
+def test_frequency_axis_headroom(values):
+    low, high, ticks=frequency_axis(values)
+    assert low<=0<high
+    if values:
+        assert high>max(values)
+        if min(values)<0:
+            assert low<min(values)
+    assert ticks[0]==low and ticks[-1]==high
+    assert all(b>a for a,b in zip(ticks,ticks[1:]))

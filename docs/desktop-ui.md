@@ -15,14 +15,18 @@ The existing `virtualdrive` CLI remains unchanged; `virtualdrive-gui` is an addi
 
 A compact desktop bench with a stylized, functional CFW500-inspired HMI, live motor measurements, configurable 5/10/30/60/120-second trend, virtual terminals and fault controls. Start/stop/pause server controls use the configuration from Communication. The HMI only enables commands permitted by the active parameter configuration; it does not override network control.
 
-The trend uses signed frequency/reference on the left axis and current on the right axis. Its bounded history is sampled approximately every 100 ms. The model remains deterministic and continues to run at approximately 20 ms integration steps.
+The trend uses signed frequency/reference on the left axis and current on the right axis. Automatic frequency scaling adds at least 15% headroom above positive peaks and below negative peaks (minimum 1 Hz), with rounded grid ticks. Its bounded history is sampled approximately every 100 ms. The model remains deterministic and continues to run at approximately 20 ms integration steps.
 
 ## Other pages
 
 - **Parameters:** all catalog entries, group/search filter, engineering value and raw word, access, supported enum choices, ranges and manual references. Explicit edits go through the owner loop and are rejected if not permitted.
 - **Communication:** RTU port/address/baud/format or TCP bind address/port/unit ID. Serial settings are applied when starting the server; a parameter change may require restart. Selecting a protocol does not change drive command sources. Apply RTU/TCP Ready in Settings or configure sources manually. Network exposure requires explicit confirmation.
 - **Diagnostics:** bounded RX/TX byte trace, bit-level control/status words and session alarm/fault history. Trace entries are raw chunks, not decoded frames. The event history samples state transitions, not an exhaustive device fault log.
-- **Settings:** live Portuguese (Brazil)/English switching, light/dark palettes, Factory/RTU Ready/TCP Ready presets. Presets replace drive configuration after confirmation when server and motor are stopped.
+- **Settings:** live Portuguese (Brazil)/English switching, light/dark palettes, Factory/I/O Ready/RTU Ready/TCP Ready presets. Presets replace drive configuration after confirmation when server and motor are stopped.
+
+### I/O Ready
+
+Fixed remote mode; no Modbus server required. DI1 run/stop, DI2 direction (ON forward, OFF reverse), DI3 fault reset, DI4 JOG, AI1 0–10 V speed reference (0 V = P0133; 10 V = P0134), AO1 0–10 V absolute output-frequency feedback relative to P0134. DO1 indicates no fault and DO2 frequency above Fx (P0288, with hysteresis). All inputs begin inactive. The HMI displays telemetry but does not override configured terminal commands. First ramp selected. This is an educational preset, not a claimed WEG factory profile.
 
 Preferences, window geometry and host connection choices persist via Qt QSettings. Drive parameters and simulation telemetry remain session-local; persistent drive configurations/import-export and exhaustive protocol decoding are deferred. Parameter names and supported enum labels are bilingual; original manual notes and low-level exceptions may remain in English.
 

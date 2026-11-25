@@ -1,4 +1,4 @@
-"""Explicit network-ready overrides; no transport is started here."""
+"""Explicit terminal and network-ready overrides; no transport is started here."""
 from enum import Enum
 
 from virtualdrive.core.parameters import Source
@@ -10,6 +10,7 @@ class Preset(str, Enum):
     FACTORY = "factory"
     RTU_READY = "rtu-ready"
     TCP_READY = "tcp-ready"
+    IO_READY = "io-ready"
 
 
 def new_store(preset: Preset = Preset.FACTORY) -> ParameterStore:
@@ -18,8 +19,16 @@ def new_store(preset: Preset = Preset.FACTORY) -> ParameterStore:
     store = ParameterStore(CATALOG)
     if preset is not Preset.FACTORY:
         # Local settings are unchanged; the preset selects fixed remote.
-        values = ((1, 9, 5, 2, 3, 3) if preset is Preset.RTU_READY
-                  else (1, 11, 9, 4, 5, 5))
+        values = {
+            Preset.RTU_READY: (1, 9, 5, 2, 3, 3),
+            Preset.TCP_READY: (1, 11, 9, 4, 5, 5),
+            Preset.IO_READY: (1, 1, 4, 1, 2, 0),
+        }[preset]
         for address, value in zip((220, 222, 226, 227, 228, 105), values):
             store.write_raw(address, [value], source=Source.HMI, stopped=True)
+    if preset is Preset.IO_READY:
+        # Explicit terminal mapping; first ramp, 0–10 V reference and feedback.
+        for address, value in ((231,0),(233,0),(251,2),(253,0),
+                               (263,1),(264,8),(265,20),(266,10),(275,13),(276,2)):
+            store.write_raw(address,[value],source=Source.HMI,stopped=True)
     return store

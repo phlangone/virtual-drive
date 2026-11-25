@@ -1,9 +1,27 @@
 """Bounded, lightweight QPainter trend monitor; no web view or plotting stack."""
 from collections import deque
+from math import ceil, floor, log10
 
 from PySide6.QtCore import Qt, QPointF, QRectF
 from PySide6.QtGui import QColor, QPainter, QPen, QPainterPath
 from PySide6.QtWidgets import QWidget
+
+
+def frequency_axis(values):
+    """Nice grid steps with headroom; zero remains the baseline for positive signals."""
+    lo, hi = min(0, min(values, default=0)), max(0, max(values, default=0))
+    pad = max(1, (hi-lo)*0.15)
+    lower = lo-pad if lo < 0 else 0
+    upper = hi+pad if hi > 0 else (pad if lo < 0 else 10)
+    span = max(10, upper-lower)
+    target = span/5
+    magnitude = 10**floor(log10(target))
+    step = next(n*magnitude for n in (1, 2, 2.5, 5, 10) if n*magnitude >= target)
+    start, stop = floor(lower/step), ceil(upper/step)
+    if stop-start < 2:
+        stop = start+2
+    ticks = tuple(i*step for i in range(start, stop+1))
+    return ticks[0], ticks[-1], ticks
 
 
 class Trend(QWidget):
@@ -40,29 +58,28 @@ class Trend(QWidget):
         start = end-self.window
         points = [v for v in self.points if v[0] >= start]
         freqs = [v[i] for v in points for i in (1, 2) if self.visible[i-1]]
-        low = min(0, min(freqs, default=0))
-        high = max(1, max(freqs, default=0))
-        if high-low < 10:
-            high = low+10
+        low, high, ticks = frequency_axis(freqs)
         amps = max(1, max((v[3] for v in points), default=0))*1.1
-        for i in range(5):
-            y = r.bottom()-i*r.height()/4
+        for tick in ticks:
+            ratio = (tick-low)/(high-low)
+            y = r.bottom()-ratio*r.height()
             p.setPen(QPen(self.palette().mid().color(), 0.6))
             p.drawLine(QPointF(r.left(), y), QPointF(r.right(), y))
             p.setPen(fg)
             if self.visible[0] or self.visible[1]:
                 p.drawText(QRectF(0, y-9, 38, 18), Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
-                           f"{low+(high-low)*i/4:.4g}")
+                           f"{tick:.4g}")
             if self.visible[2]:
                 p.drawText(QRectF(r.right()+4, y-9, 36, 18), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-                           f"{amps*i/4:.1f}")
-        for i in range(7):
-            x = r.left()+i*r.width()/6
+                           f"{amps*ratio:.1f}")
+        divisions = 5 if self.window==5 else 6
+        for i in range(divisions+1):
+            x = r.left()+i*r.width()/divisions
             p.setPen(QPen(self.palette().mid().color(), 0.6))
             p.drawLine(QPointF(x, r.top()), QPointF(x, r.bottom()))
             p.setPen(fg)
             p.drawText(QRectF(x-19, r.bottom()+4, 38, 16), Qt.AlignmentFlag.AlignCenter,
-                       f"{-self.window+self.window*i/6:.0f}")
+                       f"{-self.window+self.window*i/divisions:.0f}")
         p.drawText(QPointF(5, 11), "Hz")
         if self.visible[2]:
             p.drawText(QPointF(r.right()+8, 11), "A")

@@ -55,8 +55,8 @@ class Parameters(QWidget):
         h.setDefaultAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         for column,width in ((0,100),(1,340),(2,240),(3,80),(4,155),(5,85)):
             self.table.setColumnWidth(column,width)
-        # Only description absorbs extra space; values/units/raw words remain compact.
-        h.setSectionResizeMode(1,QHeaderView.ResizeMode.Stretch)
+        # Keep description compact even on maximized windows; all columns are resizable.
+        h.setStretchLastSection(False)
         v.addWidget(self.table,1)
         self.details = QLabel()
         self.details.setWordWrap(True)
@@ -85,6 +85,8 @@ class Parameters(QWidget):
         for i,d in enumerate(self.visible):
             for j,s in enumerate((d.name,self.name(d),"",d.unit,"",d.access.value)):
                 item = QTableWidgetItem(s)
+                if j==1:
+                    item.setToolTip(s)
                 if j in (0, 3, 5):
                     item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
                 self.table.setItem(i,j,item)

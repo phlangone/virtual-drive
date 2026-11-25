@@ -115,6 +115,7 @@ class MainWindow(QMainWindow):
         p=QFormLayout(preset)
         self.preset=QComboBox()
         for en,pt,value in (("Factory defaults","Padrão de fábrica","factory"),
+                            ("I/O Ready","Pronto para DIO/AIO","io-ready"),
                             ("RTU Ready","Pronto para RTU","rtu-ready"),("TCP Ready","Pronto para TCP","tcp-ready")):
             self.preset.addItem(self.t(en,pt),value)
         self.apply_preset=QPushButton(self.t("Apply preset","Aplicar perfil"))

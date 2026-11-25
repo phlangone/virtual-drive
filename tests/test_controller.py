@@ -61,3 +61,39 @@ def test_preset_and_tcp_lifecycle():
         await s.dispatch("preset","factory")
         assert not s.snapshot().remote
     asyncio.run(scenario())
+
+
+def test_io_ready_profile():
+    async def scenario():
+        s=Session()
+        snap=await s.dispatch("preset","io-ready")
+        assert snap.remote and not snap.transport and snap.stopped
+        assert not any(snap.hmi[:5])
+        assert snap.di==(False,False,False,False)
+        with pytest.raises(ValueError,match="HMI"):
+            await s.dispatch("hmi","run",True)
+        await s.dispatch("ai",5,"V")
+        await s.dispatch("di",2,True)
+        await s.dispatch("di",1,True)
+        s.drive.tick(10)
+        snap=s.snapshot()
+        assert snap.frequency==pytest.approx(34.5)
+        assert snap.ao[0]==pytest.approx(10*34.5/66)
+        assert snap.do==(True,True)
+        await s.dispatch("di",2,False)
+        s.drive.tick(20)
+        assert s.snapshot().frequency==pytest.approx(-34.5)
+        await s.dispatch("di",1,False)
+        s.drive.tick(10)
+        assert s.snapshot().stopped
+        await s.dispatch("di",4,True)
+        s.drive.tick(10)
+        assert abs(s.snapshot().frequency)==pytest.approx(5)
+        await s.dispatch("di",4,False)
+        s.drive.tick(10)
+        assert s.snapshot().stopped
+        await s.dispatch("fault",70)
+        await s.dispatch("clear_injection")
+        await s.dispatch("di",3,True)
+        assert s.snapshot().fault==0
+    asyncio.run(scenario())
