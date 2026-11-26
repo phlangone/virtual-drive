@@ -1,0 +1,49 @@
+name: Arduino client
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'libraries/VirtualDriveClient/**'
+      - '.github/workflows/arduino-client.yml'
+  pull_request:
+    paths:
+      - 'libraries/VirtualDriveClient/**'
+      - '.github/workflows/arduino-client.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  esp32-and-host:
+    runs-on: ubuntu-latest
+    env:
+      ARDUINO_DIRECTORIES_USER: ${{ runner.temp }}/arduino-user
+      ESP32_INDEX: https://espressif.github.io/arduino-esp32/package_esp32_index.json
+      CLIENT_DIR: libraries/VirtualDriveClient
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+        with:
+          version: "1.3.1"
+      - name: Instalar ArduinoJson
+        run: |
+          arduino-cli core update-index --additional-urls "$ESP32_INDEX"
+          arduino-cli lib install ArduinoJson@6.21.5
+      - name: Testar o cliente com rede simulada no host
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -pedantic \
+            -I "$CLIENT_DIR/src" -I "$CLIENT_DIR/tests/fake_esp32" \
+            -isystem "$ARDUINO_DIRECTORIES_USER/libraries/ArduinoJson/src" \
+            "$CLIENT_DIR"/src/*.cpp "$CLIENT_DIR/tests/test_client.cpp" \
+            -o "$RUNNER_TEMP/test-client"
+          "$RUNNER_TEMP/test-client"
+      - name: Instalar o core ESP32
+        run: arduino-cli core install esp32:esp32@3.3.5 --additional-urls "$ESP32_INDEX"
+      - name: Compilar BasicRead e DriveCycle
+        run: |
+          for sketch in BasicRead DriveCycle; do
+            arduino-cli compile --fqbn esp32:esp32:esp32 --library "$CLIENT_DIR" \
+              "$CLIENT_DIR/examples/$sketch"
+          done

@@ -1,0 +1,275 @@
+#include "VirtualDriveClient.h"
+#include "HttpTransport.h"
+
+#include "Arduino.h"
+
+#include <cassert>
+#include <cstring>
+#include <iostream>
+#include <string>
+
+namespace {
+
+using Error = VirtualDriveClient::Error;
+using State = VirtualDriveClient::ModbusState;
+
+constexpr const char* HTTP_URL = "http://127.0.0.1:8080/api/v1";
+constexpr const char* HTTPS_URL = "https://bridge.example.invalid:8443/api/v1/";
+constexpr const char* TOKEN = "token-ficticio_1";
+constexpr const char* CA = "CA fictícia para o dublê";
+
+void respond(const std::string& body, int status = 200) {
+    socket = {};
+    socket.response = "HTTP/1.1 " + std::to_string(status) + " Teste\r\n"
+        "Content-Type: application/json\r\nContent-Length: " + std::to_string(body.size())
+        + "\r\nConnection: close\r\n\r\n" + body;
+}
+
+void configure(VirtualDriveClient& drive) {
+    drive.allowHttpForDevelopment();
+    assert(drive.begin(HTTP_URL, TOKEN));
+}
+
+void assertRequest(const std::string& method, const std::string& route, const std::string& body = "") {
+    assert(socket.request.find(method + " /api/v1" + route + " HTTP/1.1\r\n") == 0);
+    assert(socket.request.find("Authorization: Bearer token-ficticio_1\r\n") != std::string::npos);
+    const auto separator = socket.request.find("\r\n\r\n");
+    assert(separator != std::string::npos);
+    assert(socket.request.substr(separator + 4) == body);
+    if (!body.empty()) {
+        assert(socket.request.find("Content-Type: application/json\r\n") != std::string::npos);
+        assert(socket.request.find("Content-Length: " + std::to_string(body.size()) + "\r\n")
+               != std::string::npos);
+    }
+    assert(socket.writes == 1);
+    assert(socket.closes == 1);
+    assert(socket.plainConnections + socket.secureConnections == 1);
+}
+
+void testOperations() {
+    VirtualDriveClient drive;
+    configure(drive);
+    uint16_t values[] = {0, 0};
+    respond(R"({"ok":true,"address":680,"values":[513,61440]})");
+    assert(drive.readHreg(680, values, 2));
+    assert(values[0] == 513 && values[1] == 61440);
+    assertRequest("POST", "/modbus/read", R"({"address":680,"count":2})");
+
+    respond(R"({"ok":true,"address":100,"count":1})");
+    assert(drive.writeHreg(100, 50));
+    assertRequest("POST", "/modbus/write", R"({"address":100,"value":50})");
+
+    const uint16_t command[] = {23, 4096};
+    respond(R"({"ok":true,"address":684,"count":2})");
+    assert(drive.writeHreg(684, command, 2));
+    assertRequest("POST", "/modbus/write-multiple", R"({"address":684,"values":[23,4096]})");
+    assert(!drive.lastError().writeOutcomeUnknown);
+    assert(drive.lastError().httpStatus == 200);
+}
+
+void testConfigurationAndTls() {
+    socket = {};
+    VirtualDriveClient drive;
+    assert(!drive.begin(HTTP_URL, TOKEN));
+    assert(!drive.begin(HTTPS_URL, TOKEN));
+    assert(!drive.begin(HTTPS_URL, TOKEN, ""));
+    assert(!drive.health() && drive.lastError().kind == Error::NotConfigured);
+
+    drive.allowHttpForDevelopment();
+    for (const char* url : {"http://bridge.example.invalid/api/v1?token=x",
+                           "https://user@bridge.example.invalid/api/v1",
+                           "https://bridge.example.invalid:65536/api/v1",
+                           "https://bridge.example.invalid:0/api/v1",
+                           "https://bridge.example.invalid/other",
+                           "https://bad\r\nhost/api/v1"}) {
+        assert(!drive.begin(url, TOKEN, CA));
+    }
+    assert(!drive.begin(HTTPS_URL, "token\r\nHost: outro", CA));
+    assert(!drive.begin(HTTPS_URL, std::string(129, 'a').c_str(), CA));
+    assert(socket.writes == 0 && socket.secureConnections == 0 && socket.plainConnections == 0);
+    assert(drive.begin(HTTPS_URL, TOKEN, CA));
+
+    respond(R"({"ok":true,"api_version":"1","modbus":"connected"})");
+    assert(drive.health() && drive.modbusState() == State::Connected);
+    assertRequest("GET", "/health");
+    assert(socket.request.find("Host: bridge.example.invalid:8443\r\n") != std::string::npos);
+    assert(socket.ca == CA && socket.hostname == "bridge.example.invalid" && socket.port == 8443);
+    assert(socket.connectionTimeout == virtualdrive_detail::CONNECT_TIMEOUT_MS);
+    assert(socket.handshakeTimeout == virtualdrive_detail::HANDSHAKE_TIMEOUT_S);
+
+    respond(R"({"ok":true,"api_version":"1","modbus":"disconnected"})");
+    assert(drive.health() && drive.modbusState() == State::Disconnected);
+    respond(R"({"ok":true,"api_version":1,"modbus":"connected"})");
+    assert(!drive.health() && drive.modbusState() == State::Disconnected);
+    respond(R"({"ok":true,"api_version":"1","modbus":"unknown"})");
+    assert(drive.health() && drive.modbusState() == State::Unknown);
+
+    socket = {};
+    socket.trustedTls = false;
+    assert(!drive.writeHreg(100, 50));
+    assert(drive.lastError().kind == Error::Network);
+    assert(!drive.lastError().writeOutcomeUnknown);
+    assert(socket.writes == 0 && socket.secureConnections == 1 && socket.plainConnections == 0);
+
+    assert(!drive.begin(HTTPS_URL, TOKEN));
+    assert(!drive.health() && drive.lastError().kind == Error::NotConfigured);
+    drive.end();
+    assert(!drive.begin(HTTP_URL, TOKEN));
+}
+
+void testLimits() {
+    VirtualDriveClient drive;
+    configure(drive);
+    socket = {};
+    uint16_t values[126] = {};
+    assert(!drive.readHreg(0, nullptr) && !drive.readHreg(0, values, 0));
+    assert(!drive.readHreg(0, values, 126) && !drive.readHreg(849, values, 2));
+    assert(!drive.readHreg(65535, values, 2));
+    assert(!drive.writeHreg(0, nullptr, 1) && !drive.writeHreg(0, values, 0));
+    assert(!drive.writeHreg(0, values, 124) && !drive.writeHreg(65535, values, 2));
+    assert(socket.writes == 0 && socket.plainConnections == 0);
+    assert(drive.lastError().kind == Error::InvalidArgument);
+
+    std::string data = "65535";
+    for (int i = 1; i < 125; ++i) {
+        data += ",65535";
+    }
+    respond("{\"ok\":true,\"address\":725,\"values\":[" + data + "]}");
+    assert(drive.readHreg(725, values, 125));
+    assert(values[0] == 65535 && values[124] == 65535 && values[125] == 0);
+
+    respond(R"({"ok":false,"error":{"code":"address_not_allowed","message":"Fora do escopo."}})", 403);
+    assert(!drive.writeHreg(0, values, 123));
+    assert(drive.lastError().kind == Error::Http);
+    assert(!drive.lastError().writeOutcomeUnknown);
+    assert(socket.writes == 1);
+}
+
+void testInvalidReadResponsesPreserveBuffer() {
+    VirtualDriveClient drive;
+    configure(drive);
+    const char* bodies[] = {
+        R"({"ok":true,"address":680,"values":[1,2])",
+        R"({"ok":true,"address":680,"values":[1,2]}invalid)",
+        R"({"ok":true,"address":680,"values":[1,-1]})",
+        R"({"ok":true,"address":680,"values":[1,65536]})",
+        R"({"ok":true,"address":680,"values":[1,2.0]})",
+        R"({"ok":true,"address":680,"values":[1,"2"]})",
+        R"({"ok":true,"address":680,"values":[1,true]})",
+        R"({"ok":true,"address":"680","values":[1,2]})",
+        R"({"ok":true,"address":681,"values":[1,2]})",
+        R"({"ok":true,"address":680,"values":[1]})",
+        R"({"ok":true,"address":680,"values":[1,2,3]})",
+        R"({"ok":1,"address":680,"values":[1,2]})",
+        R"({ok:true,"address":680,"values":[1,2]})",
+        R"({'ok':true,"address":680,"values":[1,2]})",
+        R"({"ok":true,"address":680,"values":[1,+2]})",
+        R"({"ok":true,"address":680,"values":[1,02]})"
+    };
+    for (const char* body : bodies) {
+        uint16_t values[] = {42, 43};
+        respond(body);
+        assert(!drive.readHreg(680, values, 2));
+        assert(drive.lastError().kind == Error::InvalidResponse);
+        assert(values[0] == 42 && values[1] == 43);
+    }
+}
+
+void testHttpErrors() {
+    VirtualDriveClient drive;
+    configure(drive);
+    respond(R"({"ok":false,"error":{"code":"unauthorized","message":"Token inválido."}})", 401);
+    assert(!drive.writeHreg(100, 50));
+    auto error = drive.lastError();
+    assert(error.kind == Error::Http && error.httpStatus == 401);
+    assert(!strcmp(error.bridgeCode, "unauthorized") && !error.writeOutcomeUnknown);
+    assert(socket.writes == 1);
+
+    respond(R"({"ok":false,"error":{"code":"modbus_exception","message":"Rejeitado.","modbus_exception":2}})", 422);
+    assert(!drive.writeHreg(100, 50));
+    error = drive.lastError();
+    assert(error.kind == Error::Http && error.httpStatus == 422 && error.modbusException == 2);
+    assert(!error.writeOutcomeUnknown);
+
+    for (const char* code : {"rate_limited", "busy"}) {
+        respond(std::string(R"({"ok":false,"error":{"code":")") + code + R"(","message":"Aguarde."}})", 429);
+        assert(!drive.writeHreg(100, 50));
+        error = drive.lastError();
+        assert(error.kind == Error::Http && error.httpStatus == 429);
+        assert(!strcmp(error.bridgeCode, code) && !error.writeOutcomeUnknown);
+        assert(socket.writes == 1);
+    }
+
+    respond(R"({"ok":false,"error":{"code":"modbus_timeout","message":"Sem resposta.","write_outcome":"unknown"}})", 504);
+    assert(!drive.writeHreg(100, 50));
+    assert(drive.lastError().writeOutcomeUnknown && socket.writes == 1);
+    assert(drive.lastError().kind == Error::Http && drive.lastError().httpStatus == 504);
+
+    respond(R"({"ok":false,"error":{"code":"modbus_timeout","message":"Sem resposta."}})", 504);
+    assert(!drive.writeHreg(100, 50));
+    assert(!drive.lastError().writeOutcomeUnknown);
+}
+
+void testAmbiguousWritesAndWireLimits() {
+    VirtualDriveClient drive;
+    configure(drive);
+    for (const auto& response : {
+            std::string("HTTP/1.1 307 Temporary Redirect\r\nLocation: https://other.invalid/\r\n\r\n"),
+            std::string("HTTP/1.1 200 OK\r\nContent-Length: 1040\r\n\r\n"),
+            std::string("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n"),
+            std::string("HTTP/1.1 200 OK\r\nContent-Length: 5\r\nContent-Length: 10\r\n\r\n"),
+            std::string("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 44\r\n\r\n{\"ok\":"),
+            std::string("HTTP/1.1 200 OK\r\nX-Large: ") + std::string(256, 'a') + "\r\n\r\n"
+        }) {
+        socket = {};
+        socket.response = response;
+        assert(!drive.writeHreg(100, 50));
+        assert(drive.lastError().kind == Error::InvalidResponse);
+        assert(drive.lastError().writeOutcomeUnknown && socket.writes == 1);
+        assert(socket.plainConnections == 1 && socket.secureConnections == 0);
+    }
+
+    respond(R"({"ok":true,"address":100,"count":2})");
+    assert(!drive.writeHreg(100, 50));
+    assert(drive.lastError().kind == Error::InvalidResponse);
+    assert(drive.lastError().writeOutcomeUnknown);
+
+    socket = {};
+    socket.failWrite = true;
+    assert(!drive.writeHreg(100, 50));
+    assert(drive.lastError().kind == Error::Network);
+    assert(drive.lastError().writeOutcomeUnknown && socket.writes == 1);
+
+    socket = {};
+    socket.stall = true;
+    assert(!drive.writeHreg(100, 50));
+    assert(drive.lastError().kind == Error::Timeout);
+    assert(socket.now == virtualdrive_detail::RESPONSE_TIMEOUT_MS);
+    assert(drive.lastError().writeOutcomeUnknown && socket.writes == 1);
+
+    respond(R"({"ok":true,"address":100,"count":1})");
+    socket.readLatency = 100;
+    assert(!drive.writeHreg(100, 50));
+    assert(drive.lastError().kind == Error::Timeout);
+    assert(socket.now == virtualdrive_detail::RESPONSE_TIMEOUT_MS);
+    assert(socket.received < socket.response.size());
+    assert(drive.lastError().writeOutcomeUnknown && socket.writes == 1);
+
+    socket = {};
+    socket.networkAvailable = false;
+    assert(!drive.writeHreg(100, 50));
+    assert(drive.lastError().kind == Error::Network);
+    assert(!drive.lastError().writeOutcomeUnknown && socket.writes == 0);
+}
+
+}  // namespace
+
+int main() {
+    testOperations();
+    testConfigurationAndTls();
+    testLimits();
+    testInvalidReadResponsesPreserveBuffer();
+    testHttpErrors();
+    testAmbiguousWritesAndWireLimits();
+    std::cout << "6 grupos de testes do VirtualDriveClient aprovados\n";
+}
