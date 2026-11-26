@@ -11,7 +11,7 @@ Utilize o executável da release, não a aplicação iniciada pelo Python. Não 
 | 03 | [Modbus RTU via USB/UART](03-modbus-rtu-usb/README.md) | Aprovado; observação de falha registrada |
 | 04 | [Modbus RTU via RS485](04-modbus-rtu-rs485/README.md) | Roteiro preparado; aguardando hardware |
 | 05 | [Modbus TCP com ESP32 físico](05-modbus-tcp/README.md) | Aprovado pelo usuário |
-| 06 | Modbus TCP com Wokwi | Planejado |
+| 06 | [Modbus TCP com Wokwi](06-wokwi/README.md) | Roteiro preparado; gateway privado necessário; teste pendente |
 | 07 | Falhas de comunicação | Planejado |
 
 ## Biblioteca dos exemplos ESP32
