@@ -17,6 +17,8 @@ virtualdrive-gui = "virtualdrive.app:main"
 
 [project.optional-dependencies]
 dev = ["pytest>=8,<10"]
+bridge = ["fastapi==0.165.0", "uvicorn==0.54.0", "pydantic==2.14.4"]
+bridge-dev = ["httpx==0.28.1"]
 gui = ["PySide6==6.8.3"]
 build = ["PyInstaller==6.16.0", "packaging==25.0"]
 
