@@ -133,7 +133,7 @@ Se o ciclo for interrompido, confira o estado do motor na GUI. Se uma resposta i
 
 Para verificar o watchdog, execute a etapa de giro direto separadamente e, em seguida, consulte só o health por mais de 5 s. Observe o alarme de comunicação e a parada por rampa na GUI, sem tráfego de registradores. A próxima leitura válida pode limpar o alarme. Confirme pelo gráfico que essa leitura não provoca uma nova partida.
 
-Registre a versão, hora do ensaio, valores de P0100/P0101 e de P0680/P0681/P0005 em cada fase, evidência RX/TX e desvios. O ensaio manual da beta.1 está pendente.
+Registre a versão, hora do ensaio, valores de P0100/P0101 e de P0680/P0681/P0005 em cada fase, evidência RX/TX e desvios. O usuário confirmou a execução bem-sucedida dos testes com a beta.1 e o roteiro corrigido (commit `5680c15`), em 26/11/2026. Validação qualitativa; valores individuais, capturas RX/TX e testes adicionais de watchdog não foram detalhados.
 
 ## Prazos e estado da conexão
 
