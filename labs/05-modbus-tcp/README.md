@@ -1,6 +1,6 @@
 # LAB05 — Modbus TCP com ESP32 físico
 
-**Release:** v0.1.0-beta.1. **Estado:** roteiro preparado; compilação e teste físico pendentes.
+**Release:** v0.1.0-beta.1. **Estado:** execução física confirmada pelo usuário.
 
 ## Objetivo
 
@@ -47,10 +47,10 @@ P0685 recebe referência; P0680/P0681 e P0005 permanecem de leitura: +4096/−40
 
 Servidor indica cliente conectado; RX/TX e valores coerentes, ciclo +30 → −30 → 0 Hz e nenhuma partida espontânea. Se conectar ao Wi-Fi mas não ao servidor, confira IPv4/porta, firewall, isolamento de clientes do ponto de acesso e se a interface do PC está na mesma rede. Se TCP conectar mas Modbus não responder, confira Unit ID e Diagnóstico. Finalize parado, pare o servidor e restaure o perfil de fábrica.
 
-O firmware foi adaptado a partir da versão RTU aprovada, com API TCP conferida no código da biblioteca 4.1.0; compilação e execução ainda não confirmadas. Não utilizar para comandar máquina real.
+O firmware foi adaptado a partir da versão RTU aprovada, com API TCP conferida no código da biblioteca 4.1.0; compilação e execução confirmadas qualitativamente pelo usuário, sem desvios relatados. Não utilizar para comandar máquina real.
 
 ## Registro
 
-Versão, placa, IP/porta (não registrar senha), resultado E01–E05, desvios e evidências. Aprovação pendente. Reporte problemas em [Issues](https://github.com/phlangone/virtual-drive/issues).
+Versão, placa, IP/porta (não registrar senha), resultado E01–E05, desvios e evidências. Aprovação qualitativa confirmada; medições individuais não fornecidas. Reporte problemas em [Issues](https://github.com/phlangone/virtual-drive/issues).
 
 [Voltar aos laboratórios](../README.md)
