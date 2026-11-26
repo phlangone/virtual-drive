@@ -31,19 +31,29 @@ O extra `bridge` fixa FastAPI 0.165.0, Uvicorn 0.54.0 e Pydantic 2.14.4, instala
 3. Em Parâmetros, confira P0313 = **1** (parada por rampa) e P0806 = **5 s**. Abra Diagnóstico para observar RX/TX e habilite o gráfico com janela de 60 s.
 4. Abra outro terminal no mesmo computador para o cliente HTTP. Use os valores esperados do [LAB05](../../labs/05-modbus-tcp/README.md) como comparação.
 
-## Ciclo via PowerShell 7
+## Ciclo via Windows PowerShell 5.1 ou PowerShell 7
 
-Cole o bloco abaixo em outro terminal. O token entra pelo prompt oculto. As leituras periódicas de P0680/P0681 e P0005 mantêm a comunicação durante as rampas.
+Cole o bloco completo abaixo em outro terminal. O token entra pelo prompt oculto e é enviado pelo cabeçalho HTTP Authorization, sem depender dos parâmetros de autenticação introduzidos nas versões recentes do PowerShell. As leituras periódicas de P0680/P0681 e P0005 mantêm a comunicação durante as rampas.
+
+O script usa somente HTTP local em 127.0.0.1, sem seguir redirecionamentos. No PowerShell 7, desativa o proxy por requisição; no Windows PowerShell 5.1, desativa temporariamente o proxy padrão do processo e restaura a configuração ao terminar. Não reutilize este procedimento com um endereço externo sem HTTPS.
 
 ```powershell
 $ErrorActionPreference = 'Stop'
-$token = Read-Host 'Token da sessão do Bridge' -AsSecureString
 $base = 'http://127.0.0.1:8080/api/v1'
+$token = Read-Host 'Token da sessão do Bridge' -AsSecureString
+$headers = @{}
+$httpOptions = @{
+    UseBasicParsing = $true
+    TimeoutSec = 15
+    MaximumRedirection = 0
+}
+$legacyProxy = -not (Get-Command Invoke-RestMethod).Parameters.ContainsKey('NoProxy')
+$previousProxy = $null
 
 function Post-Bridge($route, $data) {
-    Invoke-RestMethod -Method Post -Uri "$base/modbus/$route" -NoProxy `
-        -Authentication Bearer -AllowUnencryptedAuthentication -Token $token `
-        -ContentType 'application/json' -Body ($data | ConvertTo-Json -Compress)
+    Invoke-RestMethod @httpOptions -Method Post -Uri "$base/modbus/$route" `
+        -Headers $headers -ContentType 'application/json' `
+        -Body ($data | ConvertTo-Json -Compress)
 }
 
 function Read-Drive($address, $count = 1) {
@@ -67,8 +77,24 @@ function Watch-Drive($phase, $seconds = 7) {
 }
 
 try {
-    Invoke-RestMethod -Uri "$base/health" -NoProxy `
-        -Authentication Bearer -AllowUnencryptedAuthentication -Token $token
+    # Cabeçalho Bearer compatível com PowerShell 5.1 e 7.
+    $ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($token)
+    try {
+        $headers['Authorization'] = 'Bearer ' +
+            [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr)
+    } finally {
+        [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr)
+    }
+
+    # Evita encaminhar o token por um proxy configurado no computador.
+    if ($legacyProxy) {
+        $previousProxy = [System.Net.WebRequest]::DefaultWebProxy
+        [System.Net.WebRequest]::DefaultWebProxy = $null
+    } else {
+        $httpOptions['NoProxy'] = $true
+    }
+
+    Invoke-RestMethod @httpOptions -Uri "$base/health" -Headers $headers
     'P0100 inicial: {0}' -f (Read-Drive 100)
     Post-Bridge 'write' @{address = 100; value = 50}
     Post-Bridge 'write' @{address = 101; value = 50}
@@ -81,10 +107,16 @@ try {
     Post-Bridge 'write' @{address = 684; value = 18}
     Watch-Drive 'parada por rampa'
 } finally {
+    if ($legacyProxy) {
+        [System.Net.WebRequest]::DefaultWebProxy = $previousProxy
+    }
+    $headers.Clear()
     $token.Dispose()
-    Remove-Variable token
+    Remove-Variable token, headers
 }
 ```
+
+O cabeçalho de autenticação precisa existir em memória durante o envio HTTP. O token não é escrito no histórico de comandos nem em arquivos. Encerre o Bridge ao terminar o ensaio para revogá-lo.
 
 Se o ciclo for interrompido, confira o estado do motor na GUI. Se uma resposta incluir `write_outcome: "unknown"`, consulte P0684/P0685, a telemetria e o Diagnóstico antes de decidir se deve emitir outro comando.
 
