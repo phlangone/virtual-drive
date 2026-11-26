@@ -1,6 +1,6 @@
 # Laboratório 03 — Modbus RTU via USB/UART
 
-**Versão de referência:** v0.1.0-beta.1 · **Estado:** firmware inicial validado; refatoração didática pendente de reensaio  
+**Versão de referência:** v0.1.0-beta.1 · **Estado:** validado pelo usuário; observação sobre falhas em investigação  
 **Duração estimada:** 15–25 minutos após configuração do ambiente Arduino.
 
 ## Objetivo
@@ -48,7 +48,7 @@ No Gerenciador de Bibliotecas, procure pelo nome exato `modbus-esp8266` e seleci
 
 Abra [esp32_rtu_usb.ino](esp32_rtu_usb/esp32_rtu_usb.ino), selecione a placa e a porta COM no Arduino IDE e compile/grave. Feche o Monitor Serial. O firmware aguarda uma resposta válida ao P0100, executa um único ciclo de movimento e passa a consultar telemetria sem repetir o ciclo. Em caso de erro durante o ensaio, tenta enviar parada e interrompe o polling.
 
-Não há comandos de depuração pela UART0. O resultado é observado na Bancada e em Diagnóstico do VirtualDrive. A versão anterior do firmware foi validada pelo usuário. O código atual foi reorganizado em seções de configuração, aplicação principal, sequência experimental, operações do inversor e comunicação Modbus. A versão refatorada ainda precisa ser compilada e validada em hardware.
+Não há comandos de depuração pela UART0. O resultado é observado na Bancada e em Diagnóstico do VirtualDrive. A versão anterior do firmware foi validada pelo usuário. O código atual foi reorganizado em seções de configuração, aplicação principal, sequência experimental, operações do inversor e comunicação Modbus. A versão refatorada também foi validada pelo usuário. Injeção de falha durante operação parou o motor, seguida de timeout de comunicação; investigação registrada em [issue](https://github.com/phlangone/virtual-drive/issues/8).
 
 ## 3. Execução
 
