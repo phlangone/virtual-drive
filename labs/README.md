@@ -8,11 +8,15 @@ Utilize o executável da release, não a aplicação iniciada pelo Python. Não 
 | --- | --- | --- |
 | 01 | [Operação local](01-local-operation/README.md) | Aprovado qualitativamente pelo usuário |
 | 02 | [Entradas e saídas virtuais](02-virtual-io/README.md) | Aprovado pelo usuário |
-| 03 | Modbus RTU via USB/UART | Planejado |
+| 03 | [Modbus RTU via USB/UART](03-modbus-rtu-usb/README.md) | Aprovado; observação de falha registrada |
 | 04 | Modbus RTU via RS485 | Planejado |
 | 05 | Modbus TCP com ESP32 físico | Planejado |
 | 06 | Modbus TCP com Wokwi | Planejado |
 | 07 | Falhas de comunicação | Planejado |
+
+## Biblioteca dos exemplos ESP32
+
+Adotar `modbus-esp8266` (Alexander Emelianov), versão de referência 4.1.0, nos exemplos Modbus RTU e TCP. A biblioteca é distribuída pelo Gerenciador de Bibliotecas do Arduino. A integração com Wokwi será validada no LAB06; a conectividade com o simulador local é um requisito separado da disponibilidade da biblioteca.
 
 ## Método
 
