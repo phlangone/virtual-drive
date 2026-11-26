@@ -33,6 +33,7 @@ Os [laboratórios](labs/README.md) utilizam versões publicadas do VirtualDrive 
 | [Arquitetura de software](docs/architecture.md) | Componentes, concorrência, testes e empacotamento |
 | [Laboratório Modbus RTU](docs/rtu-lab.md) | Servidor serial e procedimento de teste físico |
 | [Transporte Modbus TCP](docs/tcp-transport.md) | Configuração TCP, ciclo de vida e verificação |
+| [Bridge HTTP local](docs/bridge/local-validation.md) | Instalação, execução e ensaio com a beta.1 |
 | [Interface gráfica](docs/desktop-ui.md) | Bancada virtual, preferências e arquitetura da GUI |
 | [Processo de publicação](docs/release-process.md) | Versionamento, CI/CD e feedback |
 | [Guia de desenvolvimento](docs/development.md) | Configuração local, testes e estado da implementação |
