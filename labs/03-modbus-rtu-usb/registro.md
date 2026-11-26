@@ -1,11 +1,11 @@
 # Registro de execução — LAB03
 
-**Estado:** não executado.
+**Estado:** validação qualitativa confirmada pelo usuário em 26/11/2026 para o firmware do commit `242bc11` com a biblioteca modbus-esp8266. A refatoração didática aprovada posteriormente ainda requer compilação e novo ensaio.
 
 | Campo | Registro |
 | --- | --- |
 | Release | v0.1.0-beta.1 |
-| Data | |
+| Data | 26/11/2026 (confirmação) |
 | Placa ESP32 / conversor USB | |
 | Core Arduino ESP32 | |
 | Biblioteca modbus-esp8266 | 4.1.0 (referência) |
@@ -20,10 +20,10 @@
 | E04 | −30 Hz, P0681 = −4096 | |
 | E05 | Parada, frequência zero | |
 
-**Conclusão:** pendente.
+**Conclusão:** funcionamento do firmware anterior aprovado pelo usuário, sem divergências funcionais relatadas. Medições individuais não fornecidas. A nova organização do código foi aprovada, mas sua execução ainda precisa ser confirmada.
 
 ## Feedback
 
 - Desvios:
-- Sugestões:
+- Sugestões: melhorar a organização didática do firmware, com seções em comentários `/** ... */`, aplicação principal no início e funções agrupadas por responsabilidade. Refatoração incorporada neste PR.
 - Issues:

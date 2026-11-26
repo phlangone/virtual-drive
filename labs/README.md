@@ -8,7 +8,7 @@ Utilize o executável da release, não a aplicação iniciada pelo Python. Não 
 | --- | --- | --- |
 | 01 | [Operação local](01-local-operation/README.md) | Aprovado qualitativamente pelo usuário |
 | 02 | [Entradas e saídas virtuais](02-virtual-io/README.md) | Aprovado pelo usuário |
-| 03 | [Modbus RTU via USB/UART](03-modbus-rtu-usb/README.md) | Roteiro disponível; execução pendente |
+| 03 | [Modbus RTU via USB/UART](03-modbus-rtu-usb/README.md) | Firmware inicial validado; reensaio da refatoração pendente |
 | 04 | Modbus RTU via RS485 | Planejado |
 | 05 | Modbus TCP com ESP32 físico | Planejado |
 | 06 | Modbus TCP com Wokwi | Planejado |

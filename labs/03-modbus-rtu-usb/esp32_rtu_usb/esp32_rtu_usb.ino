@@ -1,142 +1,282 @@
 #include <Arduino.h>
 #include <ModbusRTU.h>
 
-// ESP32 clássico: UART0 ligada ao conversor USB/UART integrado.
-// Uso exclusivo com o simulador. Não utilizar Serial.print() nesta UART.
-constexpr uint8_t UNIT_ID = 1;
-constexpr uint32_t BAUD = 19200;
-constexpr uint16_t P_FREQ = 5;
-constexpr uint16_t P_ACCEL = 100;
-constexpr uint16_t P_DECEL = 101;
-constexpr uint16_t P_STATUS = 680;
+/**
+ * Configurações
+ */
+
+// Configurações da comunicação Modbus RTU
+constexpr uint8_t  UNIT_ID   = 1;
+constexpr uint32_t BAUD_RATE = 19200;
+
+// Endereços dos registradores do CFW500
+constexpr uint16_t P_FREQ    = 5;
+constexpr uint16_t P_ACCEL   = 100;
+constexpr uint16_t P_DECEL   = 101;
+constexpr uint16_t P_STATUS  = 680;
 constexpr uint16_t P_CONTROL = 682;
-constexpr uint16_t REF_30HZ = 4096;
+
+// Palavras de comando do inversor (P0682)
 constexpr uint16_t RUN_FORWARD = 0x0017;
 constexpr uint16_t RUN_REVERSE = 0x0013;
-constexpr uint16_t STOP = 0x0012;
+constexpr uint16_t STOP        = 0x0012;
+
+// Referência normalizada (P0683)
+// 8192 corresponde à frequência nominal de 60 Hz
+constexpr uint16_t REF_30HZ = 4096;
 
 ModbusRTU mb;
 
-// Diagnóstico interno, sem impressão na UART0.
-bool responseReceived = false;
-uint8_t lastError = 0;
+// Estado da aplicação e das transações Modbus
+bool responseOk   = false;
+bool experimentOk = false;
+
+// Grandezas monitoradas
 uint16_t statusWord = 0;
-uint16_t rawFrequency = 0;
+uint16_t frequency  = 0;  // Resolução de 0,1 Hz
 int16_t normalizedSpeed = 0;
-bool completed = false;
-bool failed = false;
 
-// A biblioteca informa o resultado final por callback, inclusive timeout.
-bool onResponse(Modbus::ResultCode result, uint16_t transactionId, void* data) {
-  (void)transactionId;
-  (void)data;
-  lastError = static_cast<uint8_t>(result);
-  responseReceived = true;
-  return true;
-}
 
-// Neste laboratório, aguardamos cada resposta antes da próxima requisição.
-// O buffer de leitura permanece válido até a transação terminar.
-bool waitResponse(uint16_t accepted) {
-  if (!accepted) return false;
-  while (mb.server()) {
-    mb.task();
-    delay(1);
-  }
-  delay(10);
-  return responseReceived && lastError == Modbus::EX_SUCCESS;
-}
-
-bool readRegisters(uint16_t address, uint16_t* values, uint16_t count) {
-  responseReceived = false;
-  return waitResponse(mb.readHreg(UNIT_ID, address, values, count, onResponse));
-}
-
-bool writeRegister(uint16_t address, uint16_t value) {
-  responseReceived = false;
-  return waitResponse(mb.writeHreg(UNIT_ID, address, value, onResponse));
-}
-
-bool command(uint16_t control, uint16_t reference) {
-  uint16_t values[] = {control, reference};
-  responseReceived = false;
-  return waitResponse(mb.writeHreg(UNIT_ID, P_CONTROL, values, 2, onResponse));
-}
-
-bool monitorDrive() {
-  uint16_t values[2] = {};
-  if (!readRegisters(P_STATUS, values, 2)) return false;
-  statusWord = values[0];
-
-  // P0681: palavra com sinal em complemento de dois.
-  normalizedSpeed = static_cast<int16_t>(
-      values[1] < 32768U ? static_cast<int32_t>(values[1])
-                         : static_cast<int32_t>(values[1]) - 65536L);
-
-  return readRegisters(P_FREQ, &rawFrequency, 1);
-}
-
-bool monitorFor(uint32_t durationMs) {
-  uint32_t start = millis();
-  do {
-    if (!monitorDrive()) return false;
-    delay(250);
-  } while (millis() - start < durationMs);
-  return true;
-}
-
-bool runExperiment() {
-  uint16_t ramps[2] = {};
-
-  // Aguarda o servidor sem emitir comandos de movimento.
-  while (!readRegisters(P_ACCEL, ramps, 1)) delay(500);
-
-  // FC06: escreve os tempos de rampa em décimos de segundo.
-  if (!writeRegister(P_ACCEL, 50) || !writeRegister(P_DECEL, 50)) return false;
-
-  // FC03: confirma os dois parâmetros escritos.
-  if (!readRegisters(P_ACCEL, ramps, 2)) return false;
-  if (ramps[0] != 50 || ramps[1] != 50) return false;
-
-  // FC16: palavra de controle e referência na mesma transação.
-  if (!command(RUN_FORWARD, REF_30HZ)) return false;
-  if (!monitorFor(10000)) return false;
-  if (rawFrequency != 300 || normalizedSpeed != 4096) return false;
-
-  // Inverte o sentido pelo bit 2, mantendo a referência positiva.
-  if (!command(RUN_REVERSE, REF_30HZ)) return false;
-  if (!monitorFor(12000)) return false;
-  if (rawFrequency != 300 || normalizedSpeed != -4096) return false;
-
-  // FC06: parada por rampa, mantendo a habilitação geral.
-  if (!writeRegister(P_CONTROL, STOP)) return false;
-  if (!monitorFor(7000)) return false;
-  return rawFrequency == 0 && normalizedSpeed == 0
-      && (statusWord & (1U << 8)) == 0;
-}
+/**
+ * Aplicação principal
+ */
 
 void setup() {
-  Serial0.begin(BAUD, SERIAL_8E1);
-  mb.begin(&Serial0);
-  mb.client();
-  delay(1500);
+    // UART0 dedicada à comunicação Modbus.
+    // Não utilizar Serial.print() nesta interface.
+    Serial0.begin(BAUD_RATE, SERIAL_8E1);
 
-  completed = runExperiment();
-  if (!completed) {
-    failed = true;
-    // Tenta parar e preserva o código de erro original.
-    // Se a comunicação estiver perdida, o watchdog do roteiro pode atuar.
-    uint8_t originalError = lastError;
-    writeRegister(P_CONTROL, STOP);
-    lastError = originalError;
-  }
+    // Inicializa o ESP32 como cliente Modbus RTU
+    mb.begin(&Serial0);
+    mb.client();
+
+    delay(1500);
+
+    // Aguarda a disponibilidade do VirtualDrive
+    waitForServer();
+
+    // Executa um único ciclo de operação
+    experimentOk = runExperiment();
+
+    if (!experimentOk) {
+        stopMotor();
+    }
 }
 
 void loop() {
-  // Um único ciclo de movimento por reset; depois, apenas monitoramento.
-  // Não repete partida após erro nem mantém o watchdog com falha de comunicação.
-  if (completed && !failed) {
-    if (!monitorDrive()) failed = true;
-  }
-  delay(500);
+    // Após o experimento, mantém apenas o monitoramento.
+    // Em caso de falha, interrompe as requisições.
+    if (experimentOk) {
+        experimentOk = readMotorStatus();
+    }
+
+    delay(500);
+}
+
+
+/**
+ * Sequência experimental
+ *
+ * Configura o inversor, executa movimentos nos dois
+ * sentidos e finaliza com uma parada por rampa.
+ */
+
+bool runExperiment() {
+
+    // Configura aceleração e desaceleração em 5 segundos
+    if (!configureRamps(50, 50))
+        return false;
+
+    // Etapa 1: giro no sentido horário a 30 Hz
+    if (!setMotor(RUN_FORWARD, REF_30HZ))
+        return false;
+
+    if (!monitorMotor(10000))
+        return false;
+
+    if (!checkSpeed(300, 4096))
+        return false;
+
+    // Etapa 2: giro no sentido anti-horário a 30 Hz
+    if (!setMotor(RUN_REVERSE, REF_30HZ))
+        return false;
+
+    if (!monitorMotor(12000))
+        return false;
+
+    if (!checkSpeed(300, -4096))
+        return false;
+
+    // Etapa 3: parada por rampa
+    if (!stopMotor())
+        return false;
+
+    if (!monitorMotor(7000))
+        return false;
+
+    // Confirma velocidade zero e inversor fora de operação
+    return checkSpeed(0, 0)
+        && !(statusWord & (1U << 8));
+}
+
+
+/**
+ * Operações do inversor
+ */
+
+// Aguarda uma resposta válida antes de iniciar o experimento
+void waitForServer() {
+    uint16_t value;
+
+    while (!readRegister(P_ACCEL, &value, 1)) {
+        delay(500);
+    }
+}
+
+// Configura os tempos de rampa e confirma os valores escritos.
+// Os parâmetros P0100 e P0101 possuem resolução de 0,1 s.
+bool configureRamps(uint16_t acceleration,
+                    uint16_t deceleration) {
+
+    if (!writeRegister(P_ACCEL, acceleration))
+        return false;
+
+    if (!writeRegister(P_DECEL, deceleration))
+        return false;
+
+    // Leitura dos dois registradores consecutivos
+    uint16_t values[2];
+
+    if (!readRegister(P_ACCEL, values, 2))
+        return false;
+
+    return values[0] == acceleration
+        && values[1] == deceleration;
+}
+
+// Envia a palavra de controle (P0682) e a referência
+// de velocidade (P0683) em uma única transação.
+bool setMotor(uint16_t control, uint16_t reference) {
+    uint16_t values[] = {control, reference};
+
+    return writeRegisters(P_CONTROL, values, 2);
+}
+
+// Solicita parada por rampa, mantendo a habilitação geral
+bool stopMotor() {
+    return writeRegister(P_CONTROL, STOP);
+}
+
+// Atualiza as grandezas de monitoramento do inversor
+bool readMotorStatus() {
+    uint16_t values[2];
+
+    // Lê P0680 e P0681 em uma única requisição
+    if (!readRegister(P_STATUS, values, 2))
+        return false;
+
+    statusWord = values[0];
+
+    // P0681 representa a velocidade normalizada com sinal.
+    // Valores negativos indicam sentido anti-horário.
+    normalizedSpeed = static_cast<int16_t>(values[1]);
+
+    // P0005 representa a magnitude da frequência de saída
+    return readRegister(P_FREQ, &frequency, 1);
+}
+
+// Monitora o inversor durante um determinado intervalo,
+// realizando leituras periódicas de seus registradores.
+bool monitorMotor(uint32_t duration) {
+    uint32_t start = millis();
+
+    while (millis() - start < duration) {
+
+        if (!readMotorStatus())
+            return false;
+
+        delay(250);
+    }
+
+    return true;
+}
+
+// Verifica se o motor atingiu a condição esperada
+bool checkSpeed(uint16_t expectedFrequency,
+                int16_t expectedSpeed) {
+
+    return frequency == expectedFrequency
+        && normalizedSpeed == expectedSpeed;
+}
+
+
+/**
+ * Comunicação Modbus
+ *
+ * A biblioteca modbus-esp8266 opera de forma assíncrona.
+ * As funções abaixo abstraem esse comportamento para
+ * permitir a execução sequencial das transações.
+ */
+
+// Callback executado ao finalizar uma transação Modbus.
+// Indica se a operação foi concluída com sucesso.
+bool onResponse(Modbus::ResultCode result,
+                uint16_t transactionId,
+                void* data) {
+
+    responseOk = (result == Modbus::EX_SUCCESS);
+
+    return true;
+}
+
+// Aguarda a conclusão de uma transação.
+// mb.task() processa a comunicação e verifica o timeout.
+bool waitResponse(uint16_t transaction) {
+    if (!transaction)
+        return false;
+
+    while (mb.server()) {
+        mb.task();
+        delay(1);
+    }
+
+    // Intervalo adicional entre requisições
+    delay(10);
+
+    return responseOk;
+}
+
+// FC03 - Read Holding Registers
+bool readRegister(uint16_t address,
+                  uint16_t* values,
+                  uint16_t count) {
+
+    responseOk = false;
+
+    return waitResponse(
+        mb.readHreg(UNIT_ID, address, values,
+                    count, onResponse)
+    );
+}
+
+// FC06 - Write Single Register
+bool writeRegister(uint16_t address, uint16_t value) {
+    responseOk = false;
+
+    return waitResponse(
+        mb.writeHreg(UNIT_ID, address, value, onResponse)
+    );
+}
+
+// FC16 - Write Multiple Registers
+bool writeRegisters(uint16_t address,
+                    uint16_t* values,
+                    uint16_t count) {
+
+    responseOk = false;
+
+    return waitResponse(
+        mb.writeHreg(UNIT_ID, address, values,
+                     count, onResponse)
+    );
 }
