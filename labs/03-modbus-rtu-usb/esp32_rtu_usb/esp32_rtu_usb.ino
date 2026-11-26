@@ -1,120 +1,142 @@
 #include <Arduino.h>
-#include <ModbusMaster.h>
+#include <ModbusRTU.h>
 
-// ESP32 clássico com conversor USB/UART integrado à placa.
-// A UART0 é dedicada ao Modbus: não utilizar Serial.print().
-constexpr uint8_t ENDERECO = 1;
+// ESP32 clássico: UART0 ligada ao conversor USB/UART integrado.
+// Uso exclusivo com o simulador. Não utilizar Serial.print() nesta UART.
+constexpr uint8_t UNIT_ID = 1;
 constexpr uint32_t BAUD = 19200;
 constexpr uint16_t P_FREQ = 5;
-constexpr uint16_t P_ACEL = 100;
-constexpr uint16_t P_DESACEL = 101;
-constexpr uint16_t P_ESTADO = 680;
-constexpr uint16_t P_CONTROLE = 682;
+constexpr uint16_t P_ACCEL = 100;
+constexpr uint16_t P_DECEL = 101;
+constexpr uint16_t P_STATUS = 680;
+constexpr uint16_t P_CONTROL = 682;
 constexpr uint16_t REF_30HZ = 4096;
-constexpr uint16_t GIRA_HORARIO = 0x0017;
-constexpr uint16_t GIRA_ANTI_HORARIO = 0x0013;
-constexpr uint16_t PARA = 0x0012;
+constexpr uint16_t RUN_FORWARD = 0x0017;
+constexpr uint16_t RUN_REVERSE = 0x0013;
+constexpr uint16_t STOP = 0x0012;
 
-ModbusMaster inversor;
+ModbusRTU mb;
 
-// Variáveis de diagnóstico; não são transmitidas pela UART.
-uint8_t ultimoErro = 0;
-uint16_t estado = 0;
-uint16_t frequenciaBruta = 0;
-int16_t velocidadeNormalizada = 0;
-bool concluido = false;
-bool falhou = false;
+// Diagnóstico interno, sem impressão na UART0.
+bool responseReceived = false;
+uint8_t lastError = 0;
+uint16_t statusWord = 0;
+uint16_t rawFrequency = 0;
+int16_t normalizedSpeed = 0;
+bool completed = false;
+bool failed = false;
 
-bool ler(uint16_t endereco, uint16_t quantidade) {
-  ultimoErro = inversor.readHoldingRegisters(endereco, quantidade);
-  delay(10);
-  return ultimoErro == ModbusMaster::ku8MBSuccess;
-}
-
-bool escrever(uint16_t endereco, uint16_t valor) {
-  ultimoErro = inversor.writeSingleRegister(endereco, valor);
-  delay(10);
-  return ultimoErro == ModbusMaster::ku8MBSuccess;
-}
-
-bool comando(uint16_t controle, uint16_t referencia) {
-  inversor.setTransmitBuffer(0, controle);
-  inversor.setTransmitBuffer(1, referencia);
-  ultimoErro = inversor.writeMultipleRegisters(P_CONTROLE, 2);
-  delay(10);
-  return ultimoErro == ModbusMaster::ku8MBSuccess;
-}
-
-bool monitorar() {
-  if (!ler(P_ESTADO, 2)) return false;
-  estado = inversor.getResponseBuffer(0);
-  // Decodifica a palavra de 16 bits em complemento de dois.
-  uint16_t bruto = inversor.getResponseBuffer(1);
-  velocidadeNormalizada = static_cast<int16_t>(
-      bruto < 32768U ? static_cast<int32_t>(bruto)
-                    : static_cast<int32_t>(bruto) - 65536L);
-  if (!ler(P_FREQ, 1)) return false;
-  frequenciaBruta = inversor.getResponseBuffer(0);
+// A biblioteca informa o resultado final por callback, inclusive timeout.
+bool onResponse(Modbus::ResultCode result, uint16_t transactionId, void* data) {
+  (void)transactionId;
+  (void)data;
+  lastError = static_cast<uint8_t>(result);
+  responseReceived = true;
   return true;
 }
 
-bool acompanhar(uint32_t duracaoMs) {
-  uint32_t inicio = millis();
+// Neste laboratório, aguardamos cada resposta antes da próxima requisição.
+// O buffer de leitura permanece válido até a transação terminar.
+bool waitResponse(uint16_t accepted) {
+  if (!accepted) return false;
+  while (mb.server()) {
+    mb.task();
+    delay(1);
+  }
+  delay(10);
+  return responseReceived && lastError == Modbus::EX_SUCCESS;
+}
+
+bool readRegisters(uint16_t address, uint16_t* values, uint16_t count) {
+  responseReceived = false;
+  return waitResponse(mb.readHreg(UNIT_ID, address, values, count, onResponse));
+}
+
+bool writeRegister(uint16_t address, uint16_t value) {
+  responseReceived = false;
+  return waitResponse(mb.writeHreg(UNIT_ID, address, value, onResponse));
+}
+
+bool command(uint16_t control, uint16_t reference) {
+  uint16_t values[] = {control, reference};
+  responseReceived = false;
+  return waitResponse(mb.writeHreg(UNIT_ID, P_CONTROL, values, 2, onResponse));
+}
+
+bool monitorDrive() {
+  uint16_t values[2] = {};
+  if (!readRegisters(P_STATUS, values, 2)) return false;
+  statusWord = values[0];
+
+  // P0681: palavra com sinal em complemento de dois.
+  normalizedSpeed = static_cast<int16_t>(
+      values[1] < 32768U ? static_cast<int32_t>(values[1])
+                         : static_cast<int32_t>(values[1]) - 65536L);
+
+  return readRegisters(P_FREQ, &rawFrequency, 1);
+}
+
+bool monitorFor(uint32_t durationMs) {
+  uint32_t start = millis();
   do {
-    if (!monitorar()) return false;
+    if (!monitorDrive()) return false;
     delay(250);
-  } while (millis() - inicio < duracaoMs);
+  } while (millis() - start < durationMs);
   return true;
 }
 
-bool executarEnsaio() {
-  // Aguarda conexão antes de emitir comandos de movimento.
-  // Este exemplo é exclusivo para o simulador, não para uma máquina real.
-  while (!ler(P_ACEL, 1)) delay(500);
+bool runExperiment() {
+  uint16_t ramps[2] = {};
 
-  // FC06: tempos em décimos de segundo.
-  if (!escrever(P_ACEL, 50) || !escrever(P_DESACEL, 50)) return false;
-  if (!ler(P_ACEL, 2)) return false;
-  if (inversor.getResponseBuffer(0) != 50 ||
-      inversor.getResponseBuffer(1) != 50) return false;
+  // Aguarda o servidor sem emitir comandos de movimento.
+  while (!readRegisters(P_ACCEL, ramps, 1)) delay(500);
 
-  // FC16: palavra de controle e referência, na mesma transação.
-  if (!comando(GIRA_HORARIO, REF_30HZ)) return false;
-  if (!acompanhar(10000)) return false;
-  if (frequenciaBruta != 300 || velocidadeNormalizada != 4096) return false;
+  // FC06: escreve os tempos de rampa em décimos de segundo.
+  if (!writeRegister(P_ACCEL, 50) || !writeRegister(P_DECEL, 50)) return false;
 
-  // Altera o bit de sentido, preservando a referência positiva.
-  if (!comando(GIRA_ANTI_HORARIO, REF_30HZ)) return false;
-  if (!acompanhar(12000)) return false;
-  if (frequenciaBruta != 300 || velocidadeNormalizada != -4096) return false;
+  // FC03: confirma os dois parâmetros escritos.
+  if (!readRegisters(P_ACCEL, ramps, 2)) return false;
+  if (ramps[0] != 50 || ramps[1] != 50) return false;
 
-  // FC06: parada por rampa, sem retirar habilitação geral.
-  if (!escrever(P_CONTROLE, PARA)) return false;
-  if (!acompanhar(7000)) return false;
-  return frequenciaBruta == 0 && velocidadeNormalizada == 0
-      && (estado & (1U << 8)) == 0;
+  // FC16: palavra de controle e referência na mesma transação.
+  if (!command(RUN_FORWARD, REF_30HZ)) return false;
+  if (!monitorFor(10000)) return false;
+  if (rawFrequency != 300 || normalizedSpeed != 4096) return false;
+
+  // Inverte o sentido pelo bit 2, mantendo a referência positiva.
+  if (!command(RUN_REVERSE, REF_30HZ)) return false;
+  if (!monitorFor(12000)) return false;
+  if (rawFrequency != 300 || normalizedSpeed != -4096) return false;
+
+  // FC06: parada por rampa, mantendo a habilitação geral.
+  if (!writeRegister(P_CONTROL, STOP)) return false;
+  if (!monitorFor(7000)) return false;
+  return rawFrequency == 0 && normalizedSpeed == 0
+      && (statusWord & (1U << 8)) == 0;
 }
 
 void setup() {
   Serial0.begin(BAUD, SERIAL_8E1);
-  inversor.begin(ENDERECO, Serial0);
-  delay(1500);  // Aguarda a estabilização da UART após a inicialização.
-  concluido = executarEnsaio();
-  if (!concluido) {
-    falhou = true;
-    // Uma tentativa de parada; se a comunicação falhar, o watchdog
-    // do simulador, configurado no roteiro, também pode atuar.
-    uint8_t erroOriginal = ultimoErro;
-    escrever(P_CONTROLE, PARA);
-    ultimoErro = erroOriginal;
+  mb.begin(&Serial0);
+  mb.client();
+  delay(1500);
+
+  completed = runExperiment();
+  if (!completed) {
+    failed = true;
+    // Tenta parar e preserva o código de erro original.
+    // Se a comunicação estiver perdida, o watchdog do roteiro pode atuar.
+    uint8_t originalError = lastError;
+    writeRegister(P_CONTROL, STOP);
+    lastError = originalError;
   }
 }
 
 void loop() {
-  // Um único ciclo de movimento por reset. Depois, somente leitura.
-  // Em caso de falha, não reiniciar automaticamente nem manter o watchdog.
-  if (concluido && !falhou) {
-    if (!monitorar()) falhou = true;
+  // Um único ciclo de movimento por reset; depois, apenas monitoramento.
+  // Não repete partida após erro nem mantém o watchdog com falha de comunicação.
+  if (completed && !failed) {
+    if (!monitorDrive()) failed = true;
   }
   delay(500);
 }

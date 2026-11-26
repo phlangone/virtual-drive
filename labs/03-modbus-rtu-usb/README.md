@@ -12,7 +12,7 @@ Utilizar um ESP32 físico como mestre Modbus RTU e o VirtualDrive como servidor,
 - PC Windows com o [VirtualDrive beta.1](https://github.com/phlangone/virtual-drive/releases/tag/v0.1.0-beta.1).
 - ESP32 clássico DevKit com conversor USB/UART integrado (CP210x, CH340 ou equivalente).
 - Cabo USB de dados; driver do conversor se necessário.
-- Arduino IDE, pacote de placas esp32 da Espressif (família 3.x) e biblioteca [ModbusMaster](https://github.com/4-20ma/ModbusMaster), versão 2.0.1, pelo Gerenciador de Bibliotecas.
+- Arduino IDE, pacote de placas esp32 da Espressif (família 3.x) e biblioteca [modbus-esp8266](https://github.com/emelianov/modbus-esp8266), de Alexander Emelianov, versão 4.1.0, pelo Gerenciador de Bibliotecas.
 
 O exemplo foi escrito para a UART0 do ESP32 clássico, não para USB CDC nativo de outras variantes. Não utilize este firmware para comandar um inversor ou máquina reais. Não conecte nada aos GPIOs nem aos terminais de potência do inversor.
 
@@ -43,6 +43,8 @@ O mesmo cabo é usado para gravar firmware e transmitir telegramas. A porta COM 
 5. Confira P0220 = 1, P0222 = 9, P0226 = 5, P0227 = 2, P0228 = 3, P0105 = 3, P0403 = 60 Hz e P0134 = 66 Hz. Não inicie o servidor antes de gravar o firmware.
 
 ## 2. Firmware
+
+No Gerenciador de Bibliotecas, procure pelo nome exato `modbus-esp8266` e selecione a versão 4.1.0. Apesar do nome, a biblioteca também suporta ESP32. O exemplo usa `ModbusRTU.h`, `mb.begin(&Serial0)` e `mb.client()`. As funções `readHreg()` e `writeHreg()` iniciam transações; `mb.task()` processa a resposta e o callback informa sucesso ou erro. Para manter o roteiro sequencial e didático, o firmware aguarda cada transação antes de iniciar a seguinte. A mesma biblioteca será adotada nos próximos exemplos RTU e TCP.
 
 Abra [esp32_rtu_usb.ino](esp32_rtu_usb/esp32_rtu_usb.ino), selecione a placa e a porta COM no Arduino IDE e compile/grave. Feche o Monitor Serial. O firmware aguarda uma resposta válida ao P0100, executa um único ciclo de movimento e passa a consultar telemetria sem repetir o ciclo. Em caso de erro durante o ensaio, tenta enviar parada e interrompe o polling.
 
@@ -111,7 +113,7 @@ Preencha [registro.md](registro.md) ou informe o resultado qualitativo e eventua
 
 - [Manual de integração RTU do projeto](../../docs/rtu-lab.md).
 - [Especificação de parâmetros](../../docs/parameter-specification.md).
-- [ModbusMaster — biblioteca Arduino](https://github.com/4-20ma/ModbusMaster).
+- [modbus-esp8266 4.1.0 — biblioteca Arduino](https://github.com/emelianov/modbus-esp8266/tree/4.1.0).
 - Manual WEG de comunicação Modbus RTU CFW500, 10001316347/03.
 
 [Voltar aos laboratórios](../README.md)

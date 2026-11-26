@@ -14,6 +14,10 @@ Utilize o executável da release, não a aplicação iniciada pelo Python. Não 
 | 06 | Modbus TCP com Wokwi | Planejado |
 | 07 | Falhas de comunicação | Planejado |
 
+## Biblioteca dos exemplos ESP32
+
+Adotar `modbus-esp8266` (Alexander Emelianov), versão de referência 4.1.0, nos exemplos Modbus RTU e TCP. A biblioteca é distribuída pelo Gerenciador de Bibliotecas do Arduino. A integração com Wokwi será validada no LAB06; a conectividade com o simulador local é um requisito separado da disponibilidade da biblioteca.
+
 ## Método
 
 Cada laboratório contém objetivo, pré-requisitos, configuração, procedimento, resultados esperados e critérios de aceitação. Registre os resultados observados separadamente das previsões. Não marque um ensaio como aprovado antes de executá-lo.

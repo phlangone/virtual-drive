@@ -8,7 +8,7 @@
 | Data | |
 | Placa ESP32 / conversor USB | |
 | Core Arduino ESP32 | |
-| Biblioteca ModbusMaster | 2.0.1 (proposta) |
+| Biblioteca modbus-esp8266 | 4.1.0 (referência) |
 | Porta COM | |
 | Configuração RTU | 1 / 19200 / 8E1 |
 
