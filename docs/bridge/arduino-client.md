@@ -1,6 +1,6 @@
 # Etapa 08.2 — Biblioteca Arduino VirtualDriveClient
 
-**Estado:** especificação para implementação.  
+**Estado:** implementação entregue para revisão no PR #11. Ensaio físico pendente.  
 **Branch:** `feature/wokwi-bridge`.  
 **Base:** contrato [API HTTP v1](api-v1.md), implementação da Etapa 08.1 e [LAB05](../../labs/05-modbus-tcp/README.md).
 
@@ -66,3 +66,16 @@ Metadados Arduino adequados; não publicar a biblioteca nesta etapa. Exemplos co
 Compilar biblioteca e exemplos para ESP32 clássico com Arduino core 3.x e versões registradas. Adicionar testes automatizados de serialização/parsing e erros usando transporte simulado ou testes equivalentes justificáveis: FC03/06/16, buffers intactos em falha, respostas truncadas/inválidas, autenticação, 422 com exceção Modbus, 429, timeouts e escrita ambígua sem repetição, limites e TLS sem bypass. Rodar regressão existente do Bridge e do simulador; CI para compilação ESP32 e testes pertinentes. Se compilação ou testes não forem executáveis, relatar exatamente o impedimento. Teste manual ponta a ponta só após conectividade apropriada e aprovação, sem ampliar exposição nesta etapa.
 
 Entregar na branch e PR #11 existentes, sem merge, tag, release ou publicação Arduino. Preservar a API v1, o núcleo e a GUI. Não implementar sessão avançada (08.3), Cloudflare (08.4), Wokwi (08.5), GUI ou empacotamento. Reportar arquivos, decisões, testes efetivamente executados e pendências.
+
+## Implementação entregue
+
+A instalação, a interface pública e o roteiro de validação estão no [README da biblioteca](../../libraries/VirtualDriveClient/README.md).
+
+- `VirtualDriveClient.cpp` serializa as operações do contrato, valida o resultado completo antes de atualizar o buffer e distingue rejeição confirmada de escrita incerta. A biblioteca não reenvia escritas.
+- `HttpTransport.cpp` limita a leitura e interpreta a resposta HTTP do Bridge. `Esp32Transport.cpp` usa os clientes de rede do core diretamente para impor um único prazo de recepção e limites de tamanho sobre cabeçalhos e corpo. Cada chamada fecha seu socket.
+- O CI roda os testes de host com um dublê do SDK que exercita a serialização, a autenticação e a escolha do transporte. Também compila BasicRead e DriveCycle para `esp32:esp32:esp32`, com Arduino CLI 1.3.1, core 3.3.5 e ArduinoJson 6.21.5.
+- A validação desta etapa usa compilação e transporte simulado. O ensaio de TLS com certificados reais no ESP32 e o ensaio ponta a ponta com a beta.1 ficam pendentes.
+
+## Distribuição a avaliar na Etapa 08.5
+
+O [guia de bibliotecas do Wokwi](https://docs.wokwi.com/guides/libraries#uploading-custom-libraries) reserva o upload de bibliotecas personalizadas a usuários pagantes. Para um exemplo no plano gratuito, vale testar se os fontes da biblioteca podem acompanhar o sketch como arquivos do projeto, com ArduinoJson via Gerenciador de Bibliotecas. Essa opção ainda precisa ser validada no simulador. Uma possível distribuição futura pelo Arduino Library Manager exige decisão de publicação separada.
