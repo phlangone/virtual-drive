@@ -14,7 +14,7 @@ from .security import RequestGuard, read_json
 from .session import SessionManager
 
 
-def create_app(*, session=None, modbus_port=1502, backend=None):
+def create_app(*, session=None, modbus_port=1502, backend=None, no_transform=False):
     """Criar uma sessão HTTP com um destino Modbus local fixo."""
     session = session if session is not None else SessionManager()
     client = backend if backend is not None else ModbusBridgeClient(modbus_port)
@@ -36,7 +36,7 @@ def create_app(*, session=None, modbus_port=1502, backend=None):
         lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None,
         redirect_slashes=False,
     )
-    app.add_middleware(RequestGuard, session=session)
+    app.add_middleware(RequestGuard, session=session, no_transform=no_transform)
 
     @app.exception_handler(BridgeError)
     async def bridge_error(_request, exc):

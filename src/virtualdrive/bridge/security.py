@@ -37,9 +37,10 @@ class TokenBucket:
 class RequestGuard:
     """Aplicar os limites antes de FastAPI ler o corpo ou despachar a rota."""
 
-    def __init__(self, app, session, clock=monotonic):
+    def __init__(self, app, session, clock=monotonic, *, no_transform=False):
         self.app = app
         self.session = session
+        self.cache_control = "no-store, no-transform" if no_transform else "no-store"
         self.authenticated = TokenBucket(clock)
         self.rejected = TokenBucket(clock)
         self.in_flight = 0
@@ -75,24 +76,24 @@ class RequestGuard:
             await self.app(scope, receive, send)
             return
 
-        request = Request(scope)
-        error = self.authorize(request)
-        if error:
-            await BridgeError(error).response()(scope, receive, send)
-            return
-
-        if scope.get("query_string") or not valid_framing(request):
-            await BridgeError("invalid_request").response()(scope, receive, send)
-            return
-
         started = False
 
         async def send_no_store(message):
             nonlocal started
             if message["type"] == "http.response.start":
                 started = True
-                MutableHeaders(scope=message)["Cache-Control"] = "no-store"
+                MutableHeaders(scope=message)["Cache-Control"] = self.cache_control
             await send(message)
+
+        request = Request(scope)
+        error = self.authorize(request)
+        if error:
+            await BridgeError(error).response()(scope, receive, send_no_store)
+            return
+
+        if scope.get("query_string") or not valid_framing(request):
+            await BridgeError("invalid_request").response()(scope, receive, send_no_store)
+            return
 
         self.in_flight += 1
         try:
@@ -100,7 +101,7 @@ class RequestGuard:
         except Exception:
             if started:
                 raise
-            await BridgeError("internal_error").response()(scope, receive, send)
+            await BridgeError("internal_error").response()(scope, receive, send_no_store)
         finally:
             self.in_flight -= 1
 
