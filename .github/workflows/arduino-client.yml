@@ -33,7 +33,7 @@ jobs:
           export ARDUINO_DIRECTORIES_USER="$RUNNER_TEMP/arduino-user"
           printf 'ARDUINO_DIRECTORIES_USER=%s\n' "$ARDUINO_DIRECTORIES_USER" >> "$GITHUB_ENV"
           arduino-cli core update-index --additional-urls "$ESP32_INDEX"
-          arduino-cli lib install ArduinoJson@6.21.5
+          arduino-cli lib install ArduinoJson@6.21.6
       - name: Testar o cliente com rede simulada no host
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror -pedantic \

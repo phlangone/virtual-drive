@@ -4,19 +4,19 @@ Biblioteca Arduino síncrona para ESP32 que converte operações de registradore
 
 ## Instalação
 
-**Arduino IDE.** Instale **esp32 by Espressif Systems 3.3.5** no Gerenciador de Placas e **ArduinoJson 6.21.5** no Gerenciador de Bibliotecas. Copie esta pasta `VirtualDriveClient` inteira para `libraries` dentro do Sketchbook. Reabra a IDE, escolha **ESP32 Dev Module** e abra **Arquivo → Exemplos → VirtualDriveClient**. Os guias oficiais explicam como adicionar o [índice de placas da Espressif](https://docs.espressif.com/projects/arduino-esp32/en/latest/installing.html).
+**Arduino IDE.** Instale **esp32 by Espressif Systems 3.3.5** no Gerenciador de Placas e **ArduinoJson 6.21.6** no Gerenciador de Bibliotecas. Copie esta pasta `VirtualDriveClient` inteira para `libraries` dentro do Sketchbook. Reabra a IDE, escolha **ESP32 Dev Module** e abra **Arquivo → Exemplos → VirtualDriveClient**. Os guias oficiais explicam como adicionar o [índice de placas da Espressif](https://docs.espressif.com/projects/arduino-esp32/en/latest/installing.html).
 
 **Arduino CLI 1.3.1.** Execute na raiz do repositório.
 
 ```sh
 arduino-cli core update-index --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
 arduino-cli core install esp32:esp32@3.3.5 --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
-arduino-cli lib install ArduinoJson@6.21.5
+arduino-cli lib install ArduinoJson@6.21.6
 arduino-cli compile --fqbn esp32:esp32:esp32 --library libraries/VirtualDriveClient libraries/VirtualDriveClient/examples/BasicRead
 arduino-cli compile --fqbn esp32:esp32:esp32 --library libraries/VirtualDriveClient libraries/VirtualDriveClient/examples/DriveCycle
 ```
 
-O core fornece `WiFi`, `WiFiClient` e `WiFiClientSecure`. ArduinoJson 6.21.5 usa um documento com capacidade fixa para validar as respostas, inclusive a leitura de 125 registradores.
+O core fornece `WiFi`, `WiFiClient` e `WiFiClientSecure`. ArduinoJson 6.21.6 usa um documento com capacidade fixa para validar as respostas, inclusive a leitura de 125 registradores.
 
 ## Interface
 

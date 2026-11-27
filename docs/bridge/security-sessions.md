@@ -96,7 +96,9 @@ python -m pip freeze --exclude-editable > bridge-runtime.txt
 pip-audit --no-deps --disable-pip --strict -r bridge-runtime.txt
 ```
 
-ArduinoJson 6.21.5 e o core ESP32 3.3.5 continuam fixados. A consulta OSV para ArduinoJson 6.21.5 no ecossistema OSS-Fuzz retornou lista vazia. Essa consulta e a revisão da política de segurança pública da Espressif têm cobertura parcial. Ainda é necessário revisar advisories do ESP-IDF e Mbed TLS exatos da compilação usada no ensaio HTTPS. Consulte a [API do OSV](https://google.github.io/osv.dev/api/) e os [avisos do Arduino ESP32](https://github.com/espressif/arduino-esp32/security/advisories).
+A consulta OSV para ArduinoJson 6.21.5 no ecossistema OSS-Fuzz retornou lista vazia, mas o mantenedor publicou um aviso de acesso fora dos limites no parser que afeta essa versão. O projeto passou a exigir **ArduinoJson 6.21.6**, a correção publicada para a série 6. O contrato HTTP, o código C++ do cliente e suas assinaturas públicas foram preservados. Consulte o [aviso do mantenedor](https://arduinojson.org/news/2026/03/02/security-update/) e a [API do OSV](https://google.github.io/osv.dev/api/).
+
+O core Arduino ESP32 3.3.5 é a base de compilação desta etapa. Os sketches não habilitam os serviços BLE, Bluetooth Classic, provisionamento ou servidor WebSocket mencionados em vários avisos do ESP-IDF. A cobertura do SDK embarcado segue parcial. Antes do ensaio HTTPS, conferir o ESP-IDF e o Mbed TLS efetivamente embarcados, analisar os advisories aplicáveis a Wi-Fi cliente, lwIP e TLS e revalidar se houver necessidade de atualizar o core. Consulte os [avisos do Arduino ESP32](https://github.com/espressif/arduino-esp32/security/advisories) e o [painel oficial do ESP-IDF](https://espressif.github.io/esp-idf-security-dashboard/).
 
 ## 11. Gate de implementação da 08.4
 
