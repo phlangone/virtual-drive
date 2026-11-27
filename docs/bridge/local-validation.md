@@ -20,7 +20,7 @@ python3.11 -m venv .venv
 .venv/bin/python -m virtualdrive.bridge
 ```
 
-A CLI escuta em `127.0.0.1:8080` e usa `127.0.0.1:1502` com Unit ID 1. As opções `--http-port` e `--modbus-port` ajustam as portas na inicialização. A CLI mostra o token uma vez no terminal. Copie-o para o cliente local e descarte-o ao encerrar o processo com Ctrl+C.
+A CLI escuta em `127.0.0.1:8080` e usa `127.0.0.1:1502` com Unit ID 1. As opções `--http-port` e `--modbus-port` ajustam as portas na inicialização. A CLI mostra o token uma vez no terminal. Copie-o para o cliente local e descarte-o ao encerrar o processo com Ctrl+C. A sessão dura até 2 h por padrão. Consulte a [validação de expiração e revogação](security-validation.md) para usar `--session-ttl`.
 
 O extra `bridge` fixa FastAPI 0.165.0, Uvicorn 0.54.0 e Pydantic 2.14.4, instalados em ambiente limpo com Python 3.11. O cliente utiliza o PyModbus 3.11.4 do projeto, inclusive `device_id` e `count` como argumentos nomeados. O extra `bridge-dev` acrescenta HTTPX 0.28.1. Para executar a suíte do Bridge, instale `.[bridge,bridge-dev,dev]` e rode `python -m pytest -q tests/bridge` com o Python do ambiente virtual.
 

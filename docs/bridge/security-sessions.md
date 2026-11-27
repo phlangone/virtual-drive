@@ -1,6 +1,6 @@
 # Etapa 08.3 — Segurança e gerenciamento de sessões
 
-**Estado:** especificação para implementação.  
+**Estado:** implementação em revisão no PR #11. Validação manual da 08.3 pendente.  
 **Branch:** `feature/wokwi-bridge` · PR #11 existente.  
 **Base:** [API v1](api-v1.md), [cliente Arduino](arduino-client.md) e [ensaio local](local-validation.md).
 
@@ -59,3 +59,49 @@ Definir um checklist para o próximo componente: Quick Tunnel iniciado somente p
 Preservar módulos existentes. Adicionar session.py e testes focados em sessões, ajustando security.py, api.py, modbus_client.py e CLI somente conforme necessário. Documentar política e roteiro em docs/bridge; preservar comentários/docstrings/documentação PT-BR e identificadores ingleses. Evitar infraestrutura desnecessária.
 
 A aprovação desta etapa significa prontidão para iniciar a implementação controlada do túnel; não significa certificação de segurança, serviço público validado ou aprovação do LAB06.
+
+## 8. Arquitetura implementada
+
+Uma sessão por processo com TTL absoluto monotônico de 7200 s, configurável de 10 a 28800 s. A CLI entrega a credencial uma vez, depois da inicialização do servidor. A expiração e a revogação descartam a referência do Bridge ao token. O terminal, o aplicativo cliente e o runtime Python podem conservar cópias. Ctrl+C inicia a revogação. A chamada interna `SessionManager.revoke()` fica restrita ao loop proprietário e pode ser usada enquanto o HTTP continua escutando. Após a invalidação, o Bridge responde com o mesmo envelope 401 `unauthorized` para o token anterior, para um token incorreto e para ausência de token, sujeito ao limite de rejeições.
+
+A autorização HTTP ocorre antes da leitura do corpo e é revalidada antes do acesso Modbus. O cliente revalida depois do lock e das esperas de conexão e identificação. O callback de envio do PyModbus revalida imediatamente antes da montagem e emissão de cada PDU. Revogação, expiração e emissão são serializadas no mesmo loop. Uma troca que passou pelo callback pode terminar no prazo de I/O de 2 s. Se houver confirmação, o resultado é preservado. Se uma escrita enviada ficar sem confirmação e houver resposta HTTP, retorna `write_outcome: "unknown"`. O fechamento adquire o mesmo lock e ocorre também se a sessão vencer com a conexão ociosa. O Bridge não emite comandos de parada ou de keepalive.
+
+| Camada | Controles |
+| --- | --- |
+| Uvicorn/h11 | Loopback IPv4, limiar de concorrência 32, backlog 32, keep-alive ocioso 2 s, encerramento gracioso 8 s e 8 KiB para evento incompleto do h11. Sem proxy headers, WebSocket ou log de acesso. |
+| ASGI/HTTP | Peer IPv4 local quando disponível, Host local, até 64 cabeçalhos e 8 KiB agregados, 4 KiB de corpo efetivo em 1 s. Rejeita duplicatas visíveis de cabeçalhos relevantes, Content-Length com Transfer-Encoding, codificação de conteúdo, consultas em URL e JSON ambíguo. |
+| Aplicação | 10 req/s e burst 20 por grupo (sessão e rejeições), até 8 requisições autenticadas ativas e até 250 ms de espera pela única troca Modbus. |
+
+O limite de evento do h11 atua sobre eventos incompletos. A contagem ASGI só ocorre depois do parsing. O h11 pode consolidar Content-Length idênticos antes de entregar o cabeçalho ao ASGI. Valores conflitantes são rejeitados no transporte. Rejeições do transporte podem chegar como 400 ou 503 fora do envelope v1. Backlog e keep-alive não impõem prazo absoluto para os primeiros cabeçalhos ou limite rígido para todas as conexões TCP aceitas. A [documentação do Uvicorn](https://uvicorn.dev/server-behavior/) descreve a admissão e os prazos do servidor.
+
+## 9. Modelo de ameaças
+
+Os ativos são o token, a disponibilidade do Bridge, a integridade da telemetria e dos comandos do motor simulado. O processo HTTP confia no peer loopback reportado pelo socket, em uma sessão válida e no destino Modbus local identificado. Tanto o Bearer quanto a identificação Modbus têm limites. Um cliente que tem o token possui a mesma capacidade de enviar comandos que o operador original. A identificação FC43 apenas confirma atributos esperados do emulador.
+
+| Superfície e ameaça | Controle aplicado | Risco residual |
+| --- | --- | --- |
+| Token ausente, vazado ou reutilizado | Bearer aleatório, comparação em tempo constante, entrega única, validade absoluta, revogação e limite de tentativas | Replay é possível durante a validade. Malware, administrador e captura do terminal podem obter o token. Revogar e reiniciar se houver suspeita de vazamento. |
+| HTTP, Host, diagnóstico e caminho de rede | Peer e Host locais, cabeçalhos de proxy ignorados, sem referências a comandos ou credenciais em logs de acesso, sem redirecionamento e com resposta sem cache | Outro processo local pode tentar acesso. Com túnel, o provedor termina o TLS e passa a integrar a fronteira de confiança. |
+| JSON e framing ambíguos | Validação de tipos, chaves únicas, UTF-8, limites de cabeçalhos e corpo, saneamento de erros | Carga pré-ASGI e abuso por detentor do token podem consumir recursos. Os limites locais não cobrem DDoS ou todo cenário de slowloris. |
+| Conexão ou operação Modbus indevida | Destino e Unit ID fixos, identidade FC43, escopo de escrita restrito, lock e revalidação antes do PDU | Processo local com controle do destino pode imitar a identidade. O Bridge atende ao simulador educacional. |
+| Estado incerto, duplicação e encerramento | Drenagem limitada, ausência de retries e retorno de resultado incerto quando aplicável | A resposta pode se perder após aplicação. Conferir registradores e telemetria antes de decidir sobre novo comando. A parada por watchdog depende do perfil. |
+| Dependências | Versões diretas revisadas, regressão e auditoria do ambiente Python resolvido | Advisories podem ser publicados depois e a composição transitiva pode variar. A auditoria Python não cobre SDK, firmware, sistema operacional nem o futuro proxy. |
+
+## 10. Auditoria de dependências
+
+Em 27/11/2026, `pip-audit 2.10.1` consultou a fonte PyPI para os 17 pacotes resolvidos de uma instalação limpa Python 3.11 com `.[bridge]`, incluindo FastAPI 0.165.0, Starlette 1.10.0, Uvicorn 0.54.0, h11 0.16.0, Pydantic 2.14.4 e PyModbus 3.11.4. O resultado foi **nenhuma vulnerabilidade conhecida retornada para esse conjunto**. Procedimento de reprodução com `pip-audit` instalado no ambiente de ferramentas.
+
+```sh
+python -m pip freeze --exclude-editable > bridge-runtime.txt
+pip-audit --no-deps --disable-pip --strict -r bridge-runtime.txt
+```
+
+ArduinoJson 6.21.5 e o core ESP32 3.3.5 continuam fixados. A consulta OSV para ArduinoJson 6.21.5 no ecossistema OSS-Fuzz retornou lista vazia. Essa consulta e a revisão da política de segurança pública da Espressif têm cobertura parcial. Ainda é necessário revisar advisories do ESP-IDF e Mbed TLS exatos da compilação usada no ensaio HTTPS. Consulte a [API do OSV](https://google.github.io/osv.dev/api/) e os [avisos do Arduino ESP32](https://github.com/espressif/arduino-esp32/security/advisories).
+
+## 11. Gate de implementação da 08.4
+
+- Aprovar esta etapa e realizar o [ensaio local de sessão](security-validation.md) com a beta.1.
+- Em 08.4, iniciar o Quick Tunnel por ação explícita, com origem HTTP somente em loopback e Host encaminhado para um valor local aprovado. Manter o destino Modbus fora do túnel e preservar o firewall.
+- Tratar o ponto de terminação TLS como fronteira de confiança, preservar a validação de CA e hostname no ESP32 e proteger o Bearer de URLs e logs.
+- Verificar o framing entregue pelo proxy e a resposta às falhas. O Arduino exige Content-Length e JSON sem compressão ou chunked, com limite de 1 KiB de corpo e 2 KiB de cabeçalhos. Confirmar que os erros do proxy preservam a interpretação conservadora de escritas e não causam reenvio.
+- Revogar a sessão antes de encerrar o processo do túnel. Confirmar o encerramento por expiração, revogação e saída. O Quick Tunnel é voltado a ensaios e não oferece SLA.
