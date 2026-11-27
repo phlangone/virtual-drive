@@ -1,6 +1,6 @@
 # Etapa 08.3 — Segurança e gerenciamento de sessões
 
-**Estado:** implementação em revisão no PR #11. Validação manual da 08.3 pendente.  
+**Estado:** aprovada pelo usuário em 27/11/2026 com base no CI do commit `5b8ab43`. Ensaio manual separado dispensado; validação externa pendente.  
 **Branch:** `feature/wokwi-bridge` · PR #11 existente.  
 **Base:** [API v1](api-v1.md), [cliente Arduino](arduino-client.md) e [ensaio local](local-validation.md).
 
@@ -102,8 +102,12 @@ O core Arduino ESP32 3.3.5 é a base de compilação desta etapa. Os sketches n�
 
 ## 11. Gate de implementação da 08.4
 
-- Aprovar esta etapa e realizar o [ensaio local de sessão](security-validation.md) com a beta.1.
+- Etapa aprovada por CI; o usuário dispensou o [ensaio local manual de sessão](security-validation.md). Não registrar execução manual. A validação externa continua obrigatória antes de concluir a integração.
 - Em 08.4, iniciar o Quick Tunnel por ação explícita, com origem HTTP somente em loopback e Host encaminhado para um valor local aprovado. Manter o destino Modbus fora do túnel e preservar o firewall.
 - Tratar o ponto de terminação TLS como fronteira de confiança, preservar a validação de CA e hostname no ESP32 e proteger o Bearer de URLs e logs.
 - Verificar o framing entregue pelo proxy e a resposta às falhas. O Arduino exige Content-Length e JSON sem compressão ou chunked, com limite de 1 KiB de corpo e 2 KiB de cabeçalhos. Confirmar que os erros do proxy preservam a interpretação conservadora de escritas e não causam reenvio.
 - Revogar a sessão antes de encerrar o processo do túnel. Confirmar o encerramento por expiração, revogação e saída. O Quick Tunnel é voltado a ensaios e não oferece SLA.
+
+## 12. Registro de aprovação
+
+Em 27/11/2026 o usuário optou pela aceitação exclusivamente por CI. No commit `5b8ab43`, os jobs Bridge e regressão em Windows/Linux ([Tests](https://github.com/phlangone/virtual-drive/actions/runs/45999320292)), testes C++ e compilação ESP32 ([Arduino client](https://github.com/phlangone/virtual-drive/actions/runs/45999320389)) e [empacotamento Windows](https://github.com/phlangone/virtual-drive/actions/runs/45999320313) concluíram com sucesso. O ensaio manual não foi executado nesta etapa. A aprovação permite iniciar 08.4, não comprova segurança externa, TLS real ou LAB06.

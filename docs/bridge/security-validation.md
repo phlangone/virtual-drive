@@ -1,6 +1,6 @@
 # Ensaio local da sessão com a beta.1
 
-**Estado:** roteiro para execução manual em Windows PowerShell 5.1 ou PowerShell 7. A execução da etapa 08.3 está pendente.
+**Estado:** roteiro para execução manual em Windows PowerShell 5.1 ou PowerShell 7. O usuário dispensou este ensaio manual em 27/11/2026 e aprovou a etapa por CI; roteiro mantido como referência, sem registro de execução.
 
 1. Prepare a beta.1 pelo [roteiro local](local-validation.md). Use o perfil **Pronto para TCP**, `127.0.0.1:1502`, Unit ID 1, P0313 = **1** e P0806 = **5 s**. Mantenha abertas as telas de Diagnóstico e gráfico.
 2. Abra um terminal na branch `feature/wokwi-bridge`, com o extra `bridge` instalado. Inicie o Bridge com TTL curto. O prazo começa na inicialização do processo, então deixe o segundo terminal preparado antes de iniciar.
