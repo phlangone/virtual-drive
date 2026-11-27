@@ -6,6 +6,8 @@ O [LAB06](../../labs/06-wokwi/README.md) reproduz o ciclo do [LAB05](../../labs/
 
 Use o projeto Arduino ESP32 no navegador e compile com **Start Simulation**. As fontes `.cpp` e `.h` entram como abas comuns do sketch e são compiladas junto dele. `libraries.txt` fixa ArduinoJson em 6.21.6. O script opcional `prepare.py` reúne os arquivos do laboratório e copia as fontes canônicas da biblioteca byte a byte. A compilação por Arduino CLI é uma verificação interna do CI.
 
+O conjunto completo de arquivos foi importado num projeto temporário do Wokwi Web sem login. O compilador da fila gratuita concluiu o build e o Monitor Serial exibiu a mensagem pedindo `BRIDGE_URL` e `SESSION_TOKEN`, conforme esperado com os placeholders. Esse teste verificou importação, compilação e inicialização até a configuração.
+
 O aluno altera apenas `BRIDGE_URL` e `SESSION_TOKEN`. O sketch conecta ao Wi-Fi, sincroniza o relógio, executa health autenticado e lê os primeiros registradores antes de escrever. A sequência de rampas, giro direto, reversão e parada roda uma vez por inicialização. Em seguida, só há leituras enquanto a comunicação funcionar. Se uma operação falhar, o sketch interrompe a sequência. Uma escrita sem resposta pode ter sido aplicada. Verifique a GUI antes de reiniciar.
 
 ## TLS e riscos residuais
