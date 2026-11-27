@@ -26,9 +26,13 @@ struct FakeSocket {
     int plainConnections = 0;
     int secureConnections = 0;
     int requests = 0;
+    int responseAfterRequests = 0;
     int closes = 0;
     bool networkAvailable = true;
     bool trustedTls = true;
+    bool insecure = false;
+    int tlsError = 0;
+    bool peerClosed = false;
     bool stall = false;
     bool failWrite = false;
     bool failPayload = false;

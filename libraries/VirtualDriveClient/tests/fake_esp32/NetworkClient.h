@@ -17,7 +17,8 @@ public:
 
     size_t write(uint8_t value) override { return write(&value, 1); }
     size_t write(const uint8_t* data, size_t size) override {
-        const bool header = !attempted_;
+        const bool header = (size >= 4 && memcmp(data, "GET ", 4) == 0)
+            || (size >= 5 && memcmp(data, "POST ", 5) == 0);
         attempted_ = true;
         if (header) {
             ++socket.requests;
@@ -32,7 +33,7 @@ public:
     int available() override {
         const size_t end = socket.now < socket.resumeAt
             ? std::min(socket.pauseAt, socket.response.size()) : socket.response.size();
-        return open_ && attempted_ ? end - socket.received : 0;
+        return open_ && attempted_ && socket.requests >= socket.responseAfterRequests ? end - socket.received : 0;
     }
 
     int peek() override {
@@ -49,6 +50,9 @@ public:
         const size_t count = std::min(static_cast<size_t>(available()), size);
         if (size && !count) {
             ++socket.now;
+            if (!socket.stall && socket.received == socket.response.size()) {
+                stop();
+            }
         }
         memcpy(data, socket.response.data() + socket.received, count);
         socket.received += count;
@@ -62,7 +66,8 @@ public:
     }
 
     virtual uint8_t connected() {
-        return open_ && (!attempted_ || socket.received < socket.response.size() || socket.stall);
+        if (socket.peerClosed) { stop(); socket.peerClosed = false; }
+        return open_;
     }
 
     virtual void stop() {
@@ -82,6 +87,7 @@ protected:
         socket.connectionTimeout = timeout;
         socket.now += socket.connectLatency;
         open_ = established;
+        attempted_ = false;
         return open_;
     }
 

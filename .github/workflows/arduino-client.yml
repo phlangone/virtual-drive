@@ -44,6 +44,15 @@ jobs:
         run: |
           bash "$CLIENT_DIR/tests/run-host.sh" "$ARDUINO_DIRECTORIES_DATA/packages/esp32/hardware/esp32/3.3.13" \
             "$ARDUINO_DIRECTORIES_USER/libraries/ArduinoJson/src"
+      - name: Testar HTTPClient da versão observada no Wokwi
+        run: |
+          archive="$RUNNER_TEMP/esp32-core-3.3.12.zip"
+          curl --fail --location --retry 2 --output "$archive" \
+            https://github.com/espressif/arduino-esp32/releases/download/3.3.12/esp32-core-3.3.12.zip
+          printf '%s  %s\n' '87401004f279a206781e368b66098a8383b7cf87cce7811a6afd0163503fa78f' "$archive" | sha256sum -c -
+          unzip -q "$archive" '*/cores/esp32/*' '*/libraries/HTTPClient/src/*' -d "$RUNNER_TEMP"
+          bash "$CLIENT_DIR/tests/run-host.sh" "$RUNNER_TEMP/esp32-core-3.3.12" \
+            "$ARDUINO_DIRECTORIES_USER/libraries/ArduinoJson/src"
       - name: Compilar BasicRead e DriveCycle
         run: |
           for sketch in BasicRead DriveCycle; do

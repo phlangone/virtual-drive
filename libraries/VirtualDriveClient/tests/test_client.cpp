@@ -97,8 +97,8 @@ void testConfigurationAndTls() {
     assertRequest("GET", "/health");
     assert(socket.request.find("Host: bridge.example.invalid:8443\r\n") != std::string::npos);
     assert(socket.ca == CA && socket.hostname == "bridge.example.invalid" && socket.port == 8443);
-    assert(socket.connectionTimeout == 3000);
-    assert(socket.handshakeTimeout == 5);
+    assert(socket.connectionTimeout == 10000);
+    assert(socket.handshakeTimeout == 60);
 
     respond(R"({"ok":true,"api_version":"1","modbus":"disconnected"})");
     assert(drive.health() && drive.modbusState() == State::Disconnected);
@@ -112,6 +112,7 @@ void testConfigurationAndTls() {
     assert(!drive.writeHreg(100, 50));
     assert(drive.lastError().kind == Error::Network);
     assert(!drive.lastError().writeOutcomeUnknown);
+    assert(drive.lastError().httpClientError == -1 && drive.lastError().tlsError == -29312);
     assert(socket.requests == 0 && socket.secureConnections == 1 && socket.plainConnections == 0);
 
     assert(!drive.begin(HTTPS_URL, TOKEN));
@@ -275,7 +276,7 @@ void testProxyFraming() {
     socket = {};
     socket.response = head + "\r\n" + success;
     socket.pauseAt = socket.response.find("{");
-    socket.resumeAt = 12000;
+    socket.resumeAt = 40000;
     assert(!drive.writeHreg(100, 50));
     assert(drive.lastError().kind == Error::Timeout);
     assert(drive.lastError().writeOutcomeUnknown && socket.requests == 1);
@@ -315,14 +316,14 @@ void testAmbiguousWritesAndWireLimits() {
     socket.stall = true;
     assert(!drive.writeHreg(100, 50));
     assert(drive.lastError().kind == Error::Timeout);
-    assert(socket.now >= 9000 && socket.now < 9300);
+    assert(socket.now >= 30000 && socket.now < 30500);
     assert(drive.lastError().writeOutcomeUnknown && socket.requests == 1);
 
     respond(R"({"ok":true,"address":100,"count":1})");
-    socket.readLatency = 100;
+    socket.readLatency = 400;
     assert(!drive.writeHreg(100, 50));
     assert(drive.lastError().kind == Error::Timeout);
-    assert(socket.now >= 9000 && socket.now < 9300);
+    assert(socket.now >= 30000 && socket.now < 30500);
     assert(socket.received < socket.response.size());
     assert(drive.lastError().writeOutcomeUnknown && socket.requests == 1);
 
@@ -371,6 +372,81 @@ void testRepeatedRequests() {
 #endif
 }
 
+void testKeepAliveAndOptIn() {
+    VirtualDriveClient drive;
+    assert(!drive.begin(HTTPS_URL, TOKEN));
+    drive.allowInsecureTlsForDevelopment();
+    assert(drive.begin(HTTPS_URL, TOKEN));
+    socket = {};
+    socket.trustedTls = false;
+    socket.connectLatency = 1200;
+    const std::string body = R"({"ok":true,"address":100,"count":1})";
+    const std::string keep = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: "
+        + std::to_string(body.size()) + "\r\n\r\n" + body;
+    auto nextResponse = [&](const std::string& response) {
+        socket.response = response;
+        socket.received = 0;
+        socket.request.clear();
+        socket.responseAfterRequests = socket.requests + 1;
+    };
+
+    nextResponse(keep);
+    assert(drive.writeHreg(100, 50));
+    assert(socket.secureConnections == 1 && socket.closes == 0 && socket.insecure);
+    const auto cold = drive.lastError();
+    assert(!cold.reusedConnection && cold.durationMs >= 1200);
+
+    nextResponse(keep);
+    assert(drive.writeHreg(100, 51));
+    assert(socket.secureConnections == 1 && socket.requests == 2);
+    assert(drive.lastError().reusedConnection && drive.lastError().durationMs < cold.durationMs);
+
+    nextResponse(keep);
+    socket.failWrite = true;
+    assert(!drive.writeHreg(100, 52));
+    assert(drive.lastError().writeOutcomeUnknown && drive.lastError().reusedConnection);
+    assert(socket.secureConnections == 1 && socket.requests == 3 && socket.closes == 1);
+
+    socket.failWrite = false;
+    nextResponse(keep);
+    assert(drive.writeHreg(100, 53));
+    assert(socket.secureConnections == 2 && !drive.lastError().reusedConnection);
+
+    const std::string close = "HTTP/1.1 200 OK\r\nConnection: close\r\n" + keep.substr(17);
+    nextResponse(close);
+    assert(drive.writeHreg(100, 54));
+    assert(socket.secureConnections == 2 && socket.closes == 2);
+    nextResponse(keep);
+    assert(drive.writeHreg(100, 55));
+    assert(socket.secureConnections == 3);
+
+    socket.peerClosed = true;
+    // O próximo connect abre uma conexão nova após observar o FIN.
+    nextResponse(keep);
+    assert(drive.writeHreg(100, 56));
+    assert(socket.secureConnections == 4 && !drive.lastError().reusedConnection);
+
+    nextResponse("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nTransfer-Encoding: chunked\r\n\r\n"
+                 "a\r\n{\"ok\":true\r\n1b\r\n,\"address\":100,\"count\":1}  \r\n0\r\n\r\n");
+    assert(drive.writeHreg(100, 57));
+    assert(socket.secureConnections == 4 && socket.closes == 4 && drive.lastError().reusedConnection);
+    assert(drive.lastError().chunkedResponse);
+    nextResponse(keep);
+    assert(drive.writeHreg(100, 58));
+    assert(socket.secureConnections == 5 && !drive.lastError().reusedConnection);
+
+    drive.end();
+    assert(socket.closes == 5);
+    assert(!drive.begin(HTTPS_URL, TOKEN));
+
+    drive.allowInsecureTlsForDevelopment();
+    assert(drive.begin(HTTPS_URL, TOKEN, CA));  // Uma CA explícita prevalece.
+    socket = {};
+    socket.trustedTls = false;
+    assert(!drive.writeHreg(100, 50));
+    assert(!socket.insecure && socket.secureConnections == 1 && socket.requests == 0);
+}
+
 }  // namespace
 
 int main() {
@@ -382,5 +458,6 @@ int main() {
     testAmbiguousWritesAndWireLimits();
     testProxyFraming();
     testRepeatedRequests();
-    std::cout << "8 grupos de testes do VirtualDriveClient aprovados\n";
+    testKeepAliveAndOptIn();
+    std::cout << "9 grupos de testes do VirtualDriveClient aprovados\n";
 }

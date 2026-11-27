@@ -16,6 +16,10 @@ const char* WIFI_PASSWORD = "";
 const char* BRIDGE_URL = "SUA_URL";
 const char* SESSION_TOKEN = "SEU_TOKEN";
 
+// Ative somente no Wokwi com dados fictícios e token descartável.
+constexpr bool INSECURE_TLS_FOR_WOKWI = false;
+constexpr bool SHOW_REQUEST_TIMING = false;
+
 constexpr uint16_t P_FREQ    = 5;
 constexpr uint16_t P_ACCEL   = 100;
 constexpr uint16_t P_DECEL   = 101;
@@ -50,6 +54,7 @@ void setup() {
     }
 
     experimentOk = runExperiment();
+    if (!experimentOk) drive.end();
     Serial.println(experimentOk ? "Ensaio concluído. Monitorando." : "Ensaio interrompido. Confira o VirtualDrive.");
 }
 
@@ -57,6 +62,7 @@ void loop() {
     // Após o ciclo, só há leituras. Uma falha encerra as requisições.
     if (experimentOk) {
         experimentOk = readMotorStatus();
+        if (!experimentOk) drive.end();
     }
     delay(SAMPLE_INTERVAL_MS);
 }
@@ -109,6 +115,7 @@ bool setMotor(uint16_t control, uint16_t reference) {
         reportError();
         return false;
     }
+    reportTiming("FC16 P0684/P0685");
     return true;
 }
 
@@ -118,15 +125,22 @@ bool stopMotor() {
         reportError();
         return false;
     }
+    reportTiming("FC06 P0684");
     return true;
 }
 
 bool readMotorStatus() {
     uint16_t values[2];
-    if (!drive.readHreg(P_STATUS, values, 2) || !drive.readHreg(P_FREQ, &frequency)) {
+    if (!drive.readHreg(P_STATUS, values, 2)) {
         reportError();
         return false;
     }
+    reportTiming("FC03 P0680/P0681");
+    if (!drive.readHreg(P_FREQ, &frequency)) {
+        reportError();
+        return false;
+    }
+    reportTiming("FC03 P0005");
 
     statusWord = values[0];
     // P0681 representa a velocidade com sinal. P0005 mostra a magnitude.
@@ -184,14 +198,25 @@ bool connectWiFi() {
 
 bool waitForServer() {
     Serial.println("Verificando Bridge e VirtualDrive por HTTPS...");
-    if (!drive.begin(BRIDGE_URL, SESSION_TOKEN, ROOT_CA)) {
+    if (INSECURE_TLS_FOR_WOKWI) {
+        Serial.println("ATENÇÃO: HTTPS sem validação da identidade do servidor.");
+        drive.allowInsecureTlsForDevelopment();
+    }
+    if (!drive.begin(BRIDGE_URL, SESSION_TOKEN, INSECURE_TLS_FOR_WOKWI ? nullptr : ROOT_CA)) {
         Serial.println("Confira a URL HTTPS com /api/v1 e o token da sessão.");
         return false;
     }
 
     uint16_t ramp;
-    if (!drive.health() || !drive.readHreg(P_ACCEL, &ramp) || !drive.readHreg(P_FREQ, &frequency)) {
+    if (!drive.health()) {
         reportError();
+        drive.end();
+        return false;
+    }
+    reportTiming("Health");
+    if (!drive.readHreg(P_ACCEL, &ramp) || !drive.readHreg(P_FREQ, &frequency)) {
+        reportError();
+        drive.end();
         return false;
     }
     Serial.printf("VirtualDrive conectado | P0100=%.1f s | P0005=%.1f Hz\n",
@@ -199,11 +224,22 @@ bool waitForServer() {
     return true;
 }
 
+void reportTiming(const char* operation) {
+    if (SHOW_REQUEST_TIMING) {
+        const auto result = drive.lastError();
+        Serial.printf("%s | %lu ms simulados | conexão %s | %s\n", operation,
+                      static_cast<unsigned long>(result.durationMs),
+                      result.reusedConnection ? "reutilizada" : "nova",
+                      result.chunkedResponse ? "chunked" : "Content-Length");
+    }
+}
+
 void reportError() {
     const auto error = drive.lastError();
-    Serial.printf("Falha de comunicação | tipo=%u | HTTP=%d | Bridge=%s | Modbus=%u\n",
-                  static_cast<unsigned>(error.kind), error.httpStatus,
-                  error.bridgeCode ? error.bridgeCode : "-", static_cast<unsigned>(error.modbusException));
+    Serial.printf("Falha | tipo=%u | HTTPClient=%d | TLS=%d | HTTP=%d | Bridge=%s | Modbus=%u | %lu ms simulados\n",
+                  static_cast<unsigned>(error.kind), error.httpClientError, error.tlsError, error.httpStatus,
+                  error.bridgeCode ? error.bridgeCode : "-", static_cast<unsigned>(error.modbusException),
+                  static_cast<unsigned long>(error.durationMs));
     if (error.writeOutcomeUnknown) {
         Serial.println("Escrita sem confirmação. Confira o VirtualDrive antes de reiniciar.");
     }
