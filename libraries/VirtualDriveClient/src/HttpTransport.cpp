@@ -75,6 +75,46 @@ bool bodyLength(const char* value, size_t& length) {
     return length != 0;
 }
 
+// Limitar os metadados dos chunks com o mesmo orçamento dos cabeçalhos.
+TransportError readChunked(ResponseReader& reader, HttpResponse& response, size_t remaining) {
+    char line[256];
+    for (;;) {
+        const auto error = readLine(reader, line, sizeof(line), remaining);
+        if (error != TransportError::None) {
+            return error;
+        }
+        size_t length = 0;
+        if (!*line) {
+            return TransportError::InvalidResponse;
+        }
+        for (const char* byte = line; *byte; ++byte) {
+            const char hex = lower(*byte);
+            if (!digit(hex) && (hex < 'a' || hex > 'f')) {
+                return TransportError::InvalidResponse;
+            }
+            length = 16 * length + (digit(hex) ? hex - '0' : hex - 'a' + 10);
+            if (length > MAX_BODY - response.length) {
+                return TransportError::InvalidResponse;
+            }
+        }
+        for (size_t index = 0; index < length; ++index) {
+            const auto bodyError = reader.read(response.body[response.length++]);
+            if (bodyError != TransportError::None) {
+                return bodyError;
+            }
+        }
+        char end[2];
+        const auto endError = readLine(reader, end, sizeof(end), remaining);
+        if (endError != TransportError::None || *end) {
+            return endError == TransportError::None ? TransportError::InvalidResponse : endError;
+        }
+        if (!length) {
+            response.body[response.length] = '\0';
+            return response.length ? TransportError::None : TransportError::InvalidResponse;
+        }
+    }
+}
+
 }  // namespace
 
 void wipe(char* buffer, size_t length) {
@@ -93,7 +133,7 @@ bool formatRequest(const HttpRequest& request, char* buffer, size_t capacity) {
     const int length = snprintf(
         buffer, capacity,
         "%s /api/v1%s HTTP/1.1\r\nHost: %s:%u\r\nAuthorization: Bearer %s\r\n"
-        "Accept: application/json\r\nConnection: close\r\n%s\r\n%s",
+        "Accept: application/json\r\nAccept-Encoding: identity\r\nConnection: close\r\n%s\r\n%s",
         request.body ? "POST" : "GET", request.route, request.host,
         static_cast<unsigned>(request.port), request.token, content, request.body ? request.body : "");
     return length >= 0 && static_cast<size_t>(length) < capacity;
@@ -106,7 +146,8 @@ TransportError readResponse(ResponseReader& reader, HttpResponse& response) {
     if (error != TransportError::None) {
         return error;
     }
-    if ((strncmp(line, "HTTP/1.0 ", 9) && strncmp(line, "HTTP/1.1 ", 9))
+    const bool http11 = !strncmp(line, "HTTP/1.1 ", 9);
+    if ((!http11 && strncmp(line, "HTTP/1.0 ", 9))
         || strlen(line) < 12 || !digit(line[9]) || !digit(line[10]) || !digit(line[11])
         || (line[12] && line[12] != ' ')) {
         return TransportError::InvalidResponse;
@@ -118,6 +159,7 @@ TransportError readResponse(ResponseReader& reader, HttpResponse& response) {
     }
 
     bool json = false;
+    bool chunked = false;
     size_t length = 0;
     for (;;) {
         error = readLine(reader, line, sizeof(line), remaining);
@@ -147,13 +189,20 @@ TransportError readResponse(ResponseReader& reader, HttpResponse& response) {
                 return TransportError::InvalidResponse;
             }
             json = true;
-        } else if (equalIgnoreCase(line, "Transfer-Encoding")
-                   || equalIgnoreCase(line, "Content-Encoding")) {
+        } else if (equalIgnoreCase(line, "Transfer-Encoding")) {
+            if (!http11 || chunked || !equalIgnoreCase(value, "chunked")) {
+                return TransportError::InvalidResponse;
+            }
+            chunked = true;
+        } else if (equalIgnoreCase(line, "Content-Encoding")) {
             return TransportError::InvalidResponse;
         }
     }
-    if (!length || !json) {
+    if (!json || (chunked && length) || (!chunked && !length)) {
         return TransportError::InvalidResponse;
+    }
+    if (chunked) {
+        return readChunked(reader, response, remaining);
     }
     for (size_t index = 0; index < length; ++index) {
         error = reader.read(response.body[index]);

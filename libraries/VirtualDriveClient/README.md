@@ -52,7 +52,7 @@ Leituras e escritas usam endereços base zero. O buffer deve comportar `count` v
 
 - `Network` indica falha de rede, de TLS ou de envio. `Timeout` indica expiração detectada pelo cliente. `InvalidResponse` indica HTTP ou JSON inesperado, truncado ou fora do limite. O status HTTP fica disponível quando foi possível lê-lo.
 - `Http` indica um erro do contrato com envelope válido. HTTP 401 requer conferir o token. HTTP 422 com `modbusException` registra rejeição pelo inversor. Em 429, aguarde antes de iniciar uma nova consulta. Uma escrita incerta exige conferir registradores e telemetria antes de decidir se deve emitir outro comando.
-- Resposta JSON com `Content-Length`, até 1 KiB de corpo e 2 KiB de cabeçalhos. O cliente usa uma conexão por chamada e rejeita redirecionamentos, compressão e transferência chunked. Esses limites acomodam as respostas do Bridge v1.
+- Resposta JSON com `Content-Length` ou `Transfer-Encoding: chunked` em HTTP/1.1. O cliente limita o corpo a 1 KiB e o conjunto de cabeçalhos e metadados de chunks a 2 KiB. Solicita `Accept-Encoding: identity` e rejeita compressão, redirecionamentos e framing ambíguo. Chunks com extensões ou trailers são rejeitados.
 - São solicitados 3 s de timeout de conexão TCP e 5 s para a negociação TLS. A recepção completa tem um prazo de 9 s depois do envio, cobrindo os 7,25 s de processamento do Bridge. DNS e escrita no socket obedecem aos limites do core ESP32, então o tempo da chamada pode exceder 9 s.
 - Em HTTPS, conecte usando o nome que consta no certificado, forneça a CA correspondente e tenha o relógio sincronizado. O cliente não volta automaticamente para HTTP quando TLS falha.
 

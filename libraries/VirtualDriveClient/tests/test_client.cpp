@@ -210,6 +210,54 @@ void testHttpErrors() {
     assert(!drive.lastError().writeOutcomeUnknown);
 }
 
+void testProxyFraming() {
+    VirtualDriveClient drive;
+    configure(drive);
+    const std::string head = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n"
+        "CF-Ray: teste\r\nTransfer-Encoding: chunked\r\n";
+    const std::string success = "a\r\n{\"ok\":true\r\n1b\r\n,\"address\":100,\"count\":1}  \r\n0\r\n\r\n";
+    socket = {};
+    socket.response = head + "\r\n" + success;
+    assert(drive.writeHreg(100, 50));
+    assert(socket.request.find("Accept-Encoding: identity\r\n") != std::string::npos);
+    assert(socket.writes == 1 && !drive.lastError().writeOutcomeUnknown);
+
+    std::string overhead;
+    for (int index = 0; index < 600; ++index) {
+        overhead += "1\r\nx\r\n";
+    }
+    const std::string invalid[] = {
+        "Content-Length: 36\r\n\r\n" + success,
+        "Content-Encoding: gzip\r\n\r\n" + success,
+        "Transfer-Encoding: chunked\r\n\r\n" + success,
+        "\r\n401\r\n",
+        "\r\n10\r\n{\"truncated\":",
+        "\r\n1\r\nx\r\n0\r\nTrailer: unexpected\r\n\r\n",
+        "\r\n1;test=x\r\nx\r\n0\r\n\r\n",
+        "\r\n" + overhead + "0\r\n\r\n",
+    };
+    for (const auto& body : invalid) {
+        socket = {};
+        socket.response = head + body;
+        assert(!drive.writeHreg(100, 50));
+        assert(drive.lastError().kind == Error::InvalidResponse);
+        assert(drive.lastError().writeOutcomeUnknown && socket.writes == 1);
+    }
+    respond("<html>Gateway indisponível</html>", 502);
+    const auto type = socket.response.find("application/json");
+    socket.response.replace(type, strlen("application/json"), "text/html");
+    assert(!drive.writeHreg(100, 50));
+    assert(drive.lastError().kind == Error::InvalidResponse);
+    assert(drive.lastError().writeOutcomeUnknown && socket.writes == 1);
+
+    socket = {};
+    socket.response = head + "\r\n" + success;
+    socket.readLatency = 80;
+    assert(!drive.writeHreg(100, 50));
+    assert(drive.lastError().kind == Error::Timeout);
+    assert(drive.lastError().writeOutcomeUnknown && socket.writes == 1);
+}
+
 void testAmbiguousWritesAndWireLimits() {
     VirtualDriveClient drive;
     configure(drive);
@@ -271,5 +319,6 @@ int main() {
     testInvalidReadResponsesPreserveBuffer();
     testHttpErrors();
     testAmbiguousWritesAndWireLimits();
-    std::cout << "6 grupos de testes do VirtualDriveClient aprovados\n";
+    testProxyFraming();
+    std::cout << "7 grupos de testes do VirtualDriveClient aprovados\n";
 }
