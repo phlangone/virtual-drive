@@ -43,25 +43,39 @@ class ModbusBridgeClient:
         if self.state != "unknown":
             self.state = "disconnected"
 
+    async def drain(self):
+        """Fechar após a troca em curso, sem iniciar outra transação."""
+        async with self.lock:
+            self.close()
+
     def _on_connection(self, connected):
         if not connected:
             self.state = "disconnected"
 
-    async def _connect(self):
+    async def _connect(self, admit):
+        admit()
         if self.client is not None and self.client.connected and self.state == "connected":
             return
         self.close()
         self.state = "disconnected"
+
+        def guard_pdu(sending, pdu):
+            if sending:
+                # Última barreira no PyModbus, imediatamente antes de montar e enviar o ADU.
+                admit()
+            return pdu
+
         self.client = AsyncModbusTcpClient(
             LOOPBACK, port=self.port, retries=0, reconnect_delay=0,
             # O prazo externo distingue a expiração de um erro do decodificador.
-            timeout=self.io_timeout + 0.25, trace_connect=self._on_connection,
+            timeout=self.io_timeout + 0.25, trace_connect=self._on_connection, trace_pdu=guard_pdu,
         )
         try:
             async with asyncio.timeout(self.io_timeout):
                 connected = await self.client.connect()
         except (TimeoutError, ConnectionException, OSError):
             raise BridgeError("modbus_unavailable") from None
+        admit()
         if not connected:
             raise BridgeError("modbus_unavailable")
 
@@ -88,6 +102,8 @@ class ModbusBridgeClient:
                     if isinstance(exc.__cause__, asyncio.CancelledError):
                         raise exc.__cause__ from None
                     raise
+        except BridgeError:
+            raise
         except TimeoutError:
             raise BridgeError("modbus_timeout", write_unknown=writing) from None
         except (ConnectionException, OSError):
@@ -97,15 +113,18 @@ class ModbusBridgeClient:
         except Exception:
             raise BridgeError("internal_error", write_unknown=writing) from None
 
-    async def execute(self, request):
+    async def execute(self, request, *, admit):
+        admit()
         try:
             async with asyncio.timeout(self.admission_timeout):
                 await self.lock.acquire()
         except TimeoutError:
+            admit()
             raise BridgeError("busy") from None
 
         try:
-            await self._connect()
+            await self._connect(admit)
+            admit()
             return await self._execute_registers(request)
         except BridgeError as exc:
             if exc.code != "modbus_exception":

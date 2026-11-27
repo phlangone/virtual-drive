@@ -1,5 +1,6 @@
 """Aplicação HTTP v1 independente do modelo e da interface gráfica."""
 
+import asyncio
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -10,24 +11,32 @@ from .errors import BridgeError
 from .modbus_client import ModbusBridgeClient
 from .schemas import ReadRequest, WriteMultipleRequest, WriteRequest
 from .security import RequestGuard, read_json
+from .session import SessionManager
 
 
-def create_app(*, token, modbus_port=1502, backend=None):
+def create_app(*, session=None, modbus_port=1502, backend=None):
     """Criar uma sessão HTTP com um destino Modbus local fixo."""
+    session = session if session is not None else SessionManager()
     client = backend if backend is not None else ModbusBridgeClient(modbus_port)
+
+    async def drain_session():
+        await session.wait_invalidated()
+        await client.drain()
 
     @asynccontextmanager
     async def lifespan(_app):
+        cleanup = asyncio.create_task(drain_session())
         try:
             yield
         finally:
-            client.close()
+            session.revoke()
+            await cleanup
 
     app = FastAPI(
         lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None,
         redirect_slashes=False,
     )
-    app.add_middleware(RequestGuard, token=token)
+    app.add_middleware(RequestGuard, session=session)
 
     @app.exception_handler(BridgeError)
     async def bridge_error(_request, exc):
@@ -40,15 +49,17 @@ def create_app(*, token, modbus_port=1502, backend=None):
 
     async def execute(request, schema):
         payload = await read_json(request)
+        session.require_active()
         try:
             operation = schema.model_validate(payload)
         except ValidationError:
             raise BridgeError("invalid_request") from None
         operation.check_scope()
-        return await client.execute(operation)
+        return await client.execute(operation, admit=session.require_active)
 
     @app.get("/api/v1/health")
     async def health():
+        session.require_active()
         return {"ok": True, "api_version": "1", "modbus": client.state}
 
     @app.post("/api/v1/modbus/read")

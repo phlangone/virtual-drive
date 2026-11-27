@@ -2,7 +2,6 @@
 
 import asyncio
 import json
-from secrets import compare_digest
 from time import monotonic
 
 from starlette.requests import ClientDisconnect, Request
@@ -11,6 +10,8 @@ from starlette.datastructures import MutableHeaders
 from .errors import BridgeError
 
 
+HEADER_LIMIT = 8192
+HEADER_COUNT = 64
 BODY_LIMIT = 4096
 BODY_TIMEOUT = 1.0
 LOOPBACK = "127.0.0.1"
@@ -36,14 +37,21 @@ class TokenBucket:
 class RequestGuard:
     """Aplicar os limites antes de FastAPI ler o corpo ou despachar a rota."""
 
-    def __init__(self, app, token, clock=monotonic):
+    def __init__(self, app, session, clock=monotonic):
         self.app = app
-        self.token = token.encode("ascii")
+        self.session = session
         self.authenticated = TokenBucket(clock)
         self.rejected = TokenBucket(clock)
         self.in_flight = 0
 
     def authorize(self, request):
+        headers = request.scope["headers"]
+        peer = request.client
+        if (peer is not None and peer.host != LOOPBACK) or len(headers) > HEADER_COUNT or (
+            sum(len(name) + len(value) + 4 for name, value in headers) > HEADER_LIMIT
+        ):
+            return "invalid_request" if self.rejected.acquire() else "rate_limited"
+
         hosts = request.headers.getlist("host")
         host, separator, port = (hosts[0].lower() if len(hosts) == 1 else "").partition(":")
         if host not in (LOOPBACK, "localhost") or (
@@ -54,7 +62,7 @@ class RequestGuard:
 
         values = request.headers.getlist("authorization")
         scheme, _, supplied = (values[0] if len(values) == 1 else "").partition(" ")
-        if scheme.lower() != "bearer" or not compare_digest(supplied.encode("latin-1"), self.token):
+        if scheme.lower() != "bearer" or not self.session.accepts(supplied.encode("latin-1")):
             return "unauthorized" if self.rejected.acquire() else "rate_limited"
         if not self.authenticated.acquire():
             return "rate_limited"
@@ -67,12 +75,13 @@ class RequestGuard:
             await self.app(scope, receive, send)
             return
 
-        error = self.authorize(Request(scope))
+        request = Request(scope)
+        error = self.authorize(request)
         if error:
             await BridgeError(error).response()(scope, receive, send)
             return
 
-        if scope.get("query_string"):
+        if scope.get("query_string") or not valid_framing(request):
             await BridgeError("invalid_request").response()(scope, receive, send)
             return
 
@@ -96,22 +105,52 @@ class RequestGuard:
             self.in_flight -= 1
 
 
+def valid_framing(request):
+    headers = request.headers
+    if any(len(headers.getlist(name)) > 1 for name in (
+        "content-type", "content-length", "transfer-encoding", "content-encoding",
+    )):
+        return False
+    if "content-encoding" in headers:
+        return False
+    if "transfer-encoding" in headers and (
+        headers["transfer-encoding"].lower() != "chunked" or "content-length" in headers
+    ):
+        return False
+    if request.method == "GET":
+        return "transfer-encoding" not in headers and headers.get("content-length", "0") == "0"
+    return True
+
+
+def unique_object(pairs):
+    result = {}
+    for name, value in pairs:
+        if name in result:
+            raise ValueError("Chave JSON duplicada.")
+        result[name] = value
+    return result
+
+
 def reject_constant(_value):
     raise ValueError("Constante fora da sintaxe JSON.")
 
 
 async def read_json(request):
-    media_type = request.headers.get("content-type", "").partition(";")[0].strip().lower()
-    if media_type != "application/json":
+    media_type, _, charset = request.headers.get("content-type", "").lower().partition(";")
+    if media_type.strip() != "application/json" or charset.strip() not in (
+        "", "charset=utf-8", 'charset="utf-8"',
+    ):
         raise BridgeError("unsupported_media_type")
 
     length = request.headers.get("content-length")
+    expected_length = None
     if length is not None:
         if not length.isascii() or not length.isdecimal():
             raise BridgeError("invalid_request")
         digits = length.lstrip("0") or "0"
         if len(digits) > len(str(BODY_LIMIT)) or int(digits) > BODY_LIMIT:
             raise BridgeError("body_too_large")
+        expected_length = int(digits)
 
     body = bytearray()
     try:
@@ -123,7 +162,9 @@ async def read_json(request):
     except (ClientDisconnect, TimeoutError):
         raise BridgeError("invalid_request") from None
 
+    if expected_length is not None and expected_length != len(body):
+        raise BridgeError("invalid_request")
     try:
-        return json.loads(body, parse_constant=reject_constant)
+        return json.loads(body.decode("utf-8"), parse_constant=reject_constant, object_pairs_hook=unique_object)
     except (ValueError, RecursionError):
         raise BridgeError("invalid_json") from None
