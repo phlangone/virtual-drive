@@ -19,9 +19,36 @@ O sketch usa o SDK fornecido pelo Wokwi. O teste Web anterior em um projeto Ardu
 | [CVE-2026-49300](https://mbed-tls.readthedocs.io/en/latest/security-advisories/mbedtls-security-advisory-2026-07-x509-ca-bit-forgery-invalid-basicconstraints/) | A versão Web observada está no intervalo afetado. O cenário descrito depende de uma CA incorretamente marcada e de como ela entra na confiança da aplicação. O sketch usa um conjunto fixo de raízes públicas e não recebe âncoras de confiança vindas do túnel ou de formulários. O risco residual inclui certificados malformados emitidos por uma CA confiável. |
 | [CVE-2026-115490](https://mbed-tls.readthedocs.io/en/latest/security-advisories/mbedtls-security-advisory-2026-11-tls-version-confusion/) | O cenário do aviso requer que o cliente ofereça TLS 1.2 e 1.3 no mesmo handshake. O TLS 1.3 estava ausente no build Web inspecionado, o que atende à mitigação indicada pelo mantenedor. Se o Wokwi passar a oferecer as duas versões, reavalie esse aviso com o SDK então disponível. |
 
-`root_ca.h` contém raízes da Google Trust Services (R1–R4), Let's Encrypt (ISRG Root X1/X2) e SSL.com (RSA/ECC originais e TLS 2022), famílias de CAs indicadas pela Cloudflare para certificados Universal SSL. O conjunto cobre cadeias usuais, sujeito às escolhas e rotações do provedor. O cliente valida cadeia, validade e hostname antes de enviar o token. Uma rotação para outra raiz exige revisão do conjunto. [CAs da Cloudflare](https://developers.cloudflare.com/ssl/reference/certificate-authorities/)
+`root_ca.h` contém raízes da Google Trust Services (R1–R4), Let's Encrypt (ISRG Root X1/X2) e SSL.com (RSA/ECC originais e TLS 2022), famílias de CAs indicadas pela Cloudflare para certificados Universal SSL. O conjunto cobre cadeias usuais, sujeito às escolhas e rotações do provedor. No modo padrão, o cliente valida cadeia, validade e hostname antes de enviar o token. Uma rotação para outra raiz exige revisão do conjunto. [CAs da Cloudflare](https://developers.cloudflare.com/ssl/reference/certificate-authorities/)
 
 O [gateway público](https://docs.wokwi.com/guides/esp32-wifi#the-public-gateway) é monitorado e pode introduzir latência. O compilador Web também é um serviço de terceiros que recebe o código com o token. Use credencial descartável de curta duração, um projeto de laboratório com dados fictícios do simulador e revogue a sessão ao encerrar. Mantenha Modbus em loopback e o watchdog ativo. O Quick Tunnel é temporário e a velocidade da simulação pode divergir do relógio usado pelo watchdog.
+
+## Revisão 08.5.2 — Conexões e coleta
+
+O ensaio anterior do usuário confirmou Wi-Fi, NTP, HTTPS com verificação de identidade desativada e respostas HTTP 200 e 401. Na configuração com validação houve falha de handshake. O ciclo completo ainda aguarda ensaio.
+
+1. Use `SHOW_REQUEST_TIMING = true` e mantenha as duas leituras por amostra. Registre o primeiro health com o campo “conexão nova”, as duas FC03 de telemetria e as escritas FC06/FC16. Separe os tempos das conexões novas e reutilizadas. O Serial também indica `chunked` ou `Content-Length`. Se nenhuma for reutilizada, confira o framing e o fechamento na conexão **ESP32 ↔ borda Cloudflare**. O keep-alive desse trecho é independente da conexão entre Cloudflare e Bridge.
+2. Capture os horários reais das mensagens do Serial e dos telegramas no Diagnóstico do VirtualDrive. Compare o tempo entre a intenção do comando e seu telegrama, a soma dos tempos simulados das duas FC03 e o maior intervalo real entre telegramas. A velocidade exibida no Wokwi ajuda a explicar a diferença. Preserve o P0806 durante a primeira comparação.
+3. Valide a sequência de giro direto, reversão e parada com a stack padrão. Se uma escrita ficar sem confirmação, observe o estado antes de reiniciar. O cliente só reconecta na próxima operação solicitada.
+
+### Evidência disponível
+
+Em um teste HTTPS local em loopback, a biblioteca usou o `HTTPClient` do core 3.3.13 sobre um adaptador de socket OpenSSL com validação de certificado e hostname. O servidor contou as conexões TLS aceitas. Cada rodada fez as mesmas cinco leituras, com `TCP_NODELAY` dos dois lados.
+
+| Resposta do servidor | Conexões TLS aceitas | Primeira leitura | Leituras seguintes |
+| --- | ---: | ---: | --- |
+| `Content-Length`, keep-alive, fechamento após a terceira leitura | 2 | 14 ms | 11, 10, 12 e 10 ms. Apenas a quarta abriu nova conexão. |
+| `Content-Length`, `Connection: close` em cada resposta | 5 | 14 ms | 12, 12, 11 e 12 ms. Todas abriram nova conexão. |
+
+A negociação medida no servidor local ficou entre 1,3 e 4,3 ms. O teste confirma reutilização e reconexão, mas a pequena diferença de latência local não estima o ganho no Wokwi. O custo real das duas FC03 e o intervalo entre telegramas na beta.1 ainda precisam ser medidos.
+
+### Investigação separada do EOF TLS
+
+`-29312` (`-0x7280`, `MBEDTLS_ERR_SSL_CONN_EOF`) indica que o transporte chegou ao fim durante a negociação. Registre o código TLS junto ao erro nativo do HTTPClient, ao tempo simulado e à versão do SDK. O EOF por si só não identifica uma CA ausente. Um certificado incorreto, uma cadeia diferente, um encerramento no gateway e limites de tempo precisam ser testados separadamente.
+
+- Com a sessão ativa, teste primeiro o hostname exato e o relógio. Em um cliente desktop atualizado, observe a cadeia recebida na mesma URL, sem token de diagnóstico. Quando OpenSSL estiver disponível, use `openssl s_client -connect HOST:443 -servername HOST -verify_hostname HOST -showcerts -verify_return_error -tls1_2`, onde `HOST` é o hostname do túnel.
+- Compare no Wokwi a raiz oficial da cadeia observada com o conjunto de raízes do LAB06. Registre o resultado de um handshake isolado, sem token, tanto com o endpoint do túnel quanto com um endpoint de controle de cadeia conhecida. Preserve a configuração TLS 10/60/30 do cliente.
+- Para concluir a avaliação funcional, use o opt-in explícito do laboratório em uma sessão separada com token descartável. Sem autenticação do servidor, um intermediário pode interceptar os dados e usar o token. Encerre a sessão ao terminar.
 
 ## Aceitação experimental
 

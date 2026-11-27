@@ -21,7 +21,7 @@ Esta preparação é feita uma vez. Abra o [modelo Arduino ESP32](https://wokwi.
 
 Se preferir reunir os arquivos numa pasta antes de copiar, execute da raiz do repositório `python labs/06-wokwi/prepare.py caminho/novo`. Também é possível copiar cada arquivo diretamente do GitHub. O Wokwi faz toda a compilação ao iniciar a simulação. A fila gratuita pode demorar. Faça a primeira compilação com os placeholders para testar a montagem antes de iniciar o túnel. O projeto usa a rede `Wokwi-GUEST` e o gateway público padrão. [Bibliotecas no Wokwi](https://docs.wokwi.com/guides/libraries) · [Rede do ESP32](https://docs.wokwi.com/guides/esp32-wifi)
 
-Se você já montou o LAB06, substitua as duas abas da biblioteca pela versão atual e remova `Esp32Transport.cpp`, `HttpTransport.cpp` e `HttpTransport.h`. Deixe a stack padrão do ESP32. Se você adicionou `SET_LOOP_TASK_STACK_SIZE()` no sketch local, retire essa linha para o novo ensaio.
+Se você já montou o LAB06, substitua o sketch e as duas abas da biblioteca pela versão atual e remova `Esp32Transport.cpp`, `HttpTransport.cpp` e `HttpTransport.h`. Deixe a stack padrão do ESP32. Se você adicionou `SET_LOOP_TASK_STACK_SIZE()` no sketch local, retire essa linha para o novo ensaio.
 
 ## Executar o ciclo
 
@@ -47,8 +47,14 @@ Se você já montou o LAB06, substitua as duas abas da biblioteca pela versão a
 
 ## Quando algo falhar
 
-- Um erro encerra o ensaio sem repetir escritas. Se aparecer **Escrita sem confirmação**, confira o estado e o Diagnóstico da GUI antes de reiniciar. Para HTTP 401, confira o token e o prazo da sessão. Se aparecer `tipo=4`, o cliente atingiu um timeout. Para falha sem código HTTP, confira a conexão, o relógio, a URL e a disponibilidade do túnel.
+- Um erro encerra o ensaio sem repetir escritas. Se aparecer **Escrita sem confirmação**, confira o estado e o Diagnóstico da GUI antes de reiniciar. Para HTTP 401, confira o token e o prazo da sessão. Se aparecer `tipo=4`, o cliente atingiu um timeout. Para falha sem código HTTP, anote os campos HTTPClient e TLS e confira a conexão, o relógio, a URL e a disponibilidade do túnel.
 - O watchdog conta tempo no PC. O sketch espera 500 ms **simulados** entre amostras e faz duas leituras por amostra. A 5% de velocidade, 500 ms simulados levam cerca de 10 s reais, além da latência de rede. Se o watchdog atuar, confira no Diagnóstico a maior lacuna em tempo real entre telegramas. Se precisar de margem, ajuste P0806 acima da lacuna medida, registre o valor e repita com o motor parado. Mantenha P0313 = 1 e P0806 positivo.
-- As raízes públicas já estão em `root_ca.h`. O ESP32 verifica o certificado e o hostname do túnel. Se o provedor trocar para uma cadeia fora do conjunto, a conexão falhará e as raízes devem ser revisadas no repositório. [Google Trust Services](https://pki.goog/repository/) · [Let's Encrypt](https://letsencrypt.org/certificates/) · [SSL.com](https://www.ssl.com/repository/)
+- As raízes públicas já estão em `root_ca.h`. O ESP32 verifica o certificado e o hostname do túnel por padrão. Se o provedor trocar para uma cadeia fora do conjunto, a conexão falhará e as raízes devem ser revisadas no repositório. [Google Trust Services](https://pki.goog/repository/) · [Let's Encrypt](https://letsencrypt.org/certificates/) · [SSL.com](https://www.ssl.com/repository/)
+
+### Diagnóstico opcional
+
+- Use `SHOW_REQUEST_TIMING = true` para ver a duração simulada e o reaproveitamento por operação. Compare o primeiro health, cada leitura da amostra e as escritas com o horário real do Diagnóstico do VirtualDrive.
+- Se você precisar isolar uma falha de handshake, use uma nova sessão de teste e altere `INSECURE_TLS_FOR_WOKWI` para `true`. Esse modo mantém a criptografia, mas permite que um intermediário se passe pelo servidor e obtenha o token. Use apenas dados fictícios e token descartável do simulador. Revogue a sessão ao terminar e restaure `false`. O modo padrão não muda sozinho.
+- Mantenha o watchdog usado na primeira coleta. Meça o intervalo real entre telegramas antes de ajustar P0806.
 
 O [roteiro complementar](../../docs/bridge/wokwi-validation.md) registra os riscos do SDK Web e os diagnósticos separados. O ensaio com simulação, túnel e beta.1 permanece pendente.

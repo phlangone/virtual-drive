@@ -5,7 +5,7 @@
 - Compilar no Wokwi Web gratuito e validar a comunicação HTTPS até o VirtualDrive beta.1.
 - Usar a stack padrão de `loopTask`. Em um diagnóstico separado, medir a menor folga de stack com `uxTaskGetStackHighWaterMark(nullptr)`, o heap livre com `ESP.getFreeHeap()` e seu mínimo com `ESP.getMinFreeHeap()`. Comparar o heap livre após várias requisições concluídas.
 - Confirmar leitura, escrita, giro direto, reversão e parada pelo Monitor Serial e pela GUI.
-- Observar estabilidade, latência e efeito da velocidade de simulação sobre o watchdog. Executar o [roteiro do LAB06](../../labs/06-wokwi/README.md) e registrar os resultados.
+- Observar estabilidade, latência de conexões novas e reutilizadas, custo das duas FC03 e efeito da velocidade de simulação sobre o watchdog. Investigar separadamente o EOF no modo TLS com validação. Executar o [roteiro do LAB06](../../labs/06-wokwi/README.md) e registrar os resultados.
 
 ## P2 — Simplificação do Bridge
 
