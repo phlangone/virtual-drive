@@ -1,6 +1,6 @@
 # Etapa 08.4 — Integração Cloudflare Quick Tunnel
 
-**Estado:** especificação para implementação.  
+**Estado:** implementação em revisão no PR #11. Validação HTTPS externa pendente.  
 **Branch:** feature/wokwi-bridge · PR #11 existente.  
 **Base:** API v1, biblioteca VirtualDriveClient, segurança e sessões 08.3 aprovada por CI no commit 5b8ab43. Ensaio manual separado dispensado pelo usuário.
 
@@ -51,3 +51,102 @@ Avaliar framing atual do cliente (Content-Length obrigatório, limite de 1 KiB d
 - [Segurança e sessões](security-sessions.md)
 - [API v1](api-v1.md)
 - [Cliente Arduino](arduino-client.md)
+
+## 7. Implementação e instalação
+
+O supervisor `QuickTunnel` é independente da GUI. A CLI o inicia só após o Uvicorn escutar em loopback, com `--tunnel` e uma sessão ativa. O supervisor valida a versão do executável, lê as duas saídas com limite de 4 KiB por linha e só aceita a URL temporária no formato de tabela do cloudflared. A primeira URL válida é anunciada como **detectada**, com o token em linha separada. Prontidão exige o teste autenticado de health abaixo. A CLI não faz sondagem externa automática.
+
+A versão auditada nesta implementação é **cloudflared 2026.11.2**. O binário oficial Linux x64 foi verificado por SHA-256 e executado somente com `--version` e `tunnel --help`. A execução real do supervisor no Windows e Linux usa um executável dublê no CI. Para outra versão do cloudflared, reavalie flags, saída e localizações de configuração antes de atualizar a versão aceita.
+
+Baixe o binário avulso da [release oficial 2026.11.2](https://github.com/cloudflare/cloudflared/releases/tag/2026.11.2) para o sistema e arquitetura. Compare o SHA-256 com o publicado na release antes de executar. Windows x64 usa `cloudflared-windows-amd64.exe` e `Get-FileHash -Algorithm SHA256`. Linux x64 usa `cloudflared-linux-amd64`, `sha256sum` e `chmod +x`. O executável pode ser chamado pelo nome no PATH ou por caminho explícito. Instale o Bridge com Python 3.11 e `python -m pip install -e ".[bridge]"`.
+
+A CLI recusa configurações padrão do cloudflared encontradas nas pastas de usuário ou sistema documentadas pelo binário. Preserve esses arquivos e use um ambiente separado se houver conflito. O subprocesso recebe ambiente restrito, diretório temporário e configuração YAML vazia. A origem e o Host enviados ao Bridge são sempre `127.0.0.1:<porta HTTP>`. O cloudflared usa porta efêmera de métricas em loopback e inicia com autoupdate e diagnósticos avançados de gerenciamento desativados. A inicialização requer conectividade de saída com a Cloudflare, conforme a [documentação de rede do provedor](https://developers.cloudflare.com/tunnel/setup/).
+
+A espera pela URL é de até 30 s após criar o filho. O comando de versão tem orçamento de 5 s. Expiração, revogação ou Ctrl+C invalidam a sessão antes de sinalizar o filho. A CLI tenta `terminate`, aguarda até 3 s e usa `kill` como fallback, aguardando mais até 3 s. No Linux o agente pode drenar por até 2 s com SIGTERM. No Windows, `terminate` usa a finalização de processo do sistema. A drenagem Modbus já admitida continua sob o Bridge. Uma falha encerra a execução com erro, sem reinício. Em expiração normal o HTTP local pode continuar retornando 401 até Ctrl+C.
+
+## 8. Ensaio HTTPS opcional, após autorização explícita
+
+1. Prepare a [beta.1](local-validation.md) com TCP em `127.0.0.1:1502`, Unit ID 1, P0313 = 1 e P0806 = 5 s. Confira no diagnóstico do sistema que o servidor Modbus está em loopback. Use uma instância de laboratório e mantenha as janelas de diagnóstico da GUI abertas.
+2. Confirme o SHA-256 e a versão do executável. Após autorização para exposição temporária, inicie o Bridge com validade curta. Em Windows PowerShell 5.1 ou PowerShell 7:
+
+```powershell
+.\.venv\Scripts\python.exe -m virtualdrive.bridge --tunnel --cloudflared-path .\cloudflared-windows-amd64.exe --session-ttl 180
+```
+
+3. Em outro terminal, cole o bloco abaixo. Informe a URL anunciada com `/api/v1` e o token pelo prompt oculto. O cliente usa TLS do sistema, HTTP/1.1, sem proxy e sem redirecionamento. A primeira execução verifica health e lê P0005. Os cabeçalhos de framing são observados antes da leitura do corpo.
+
+```powershell
+Add-Type -AssemblyName System.Net.Http
+$base = (Read-Host 'URL base detectada').Trim()
+if ($base -cnotmatch '\Ahttps://[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.trycloudflare\.com/api/v1\z') {
+    throw 'URL inesperada.'
+}
+$secret = Read-Host 'Token da sessao' -AsSecureString
+$ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secret)
+try {
+    $token = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr)
+} finally {
+    [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr)
+    $secret.Dispose()
+}
+$handler = New-Object System.Net.Http.HttpClientHandler
+$handler.UseProxy = $false
+$handler.AllowAutoRedirect = $false
+$client = [System.Net.Http.HttpClient]::new($handler)
+$client.Timeout = [TimeSpan]::FromSeconds(12)
+
+function Invoke-BridgeCheck($Route, $Bearer, $Data = $null) {
+    $method = if ($null -eq $Data) { [System.Net.Http.HttpMethod]::Get } else { [System.Net.Http.HttpMethod]::Post }
+    $request = [System.Net.Http.HttpRequestMessage]::new($method, "$base/$Route")
+    $response = $null
+    try {
+        $request.Version = [Version]'1.1'
+        [void]$request.Headers.TryAddWithoutValidation('Accept-Encoding', 'identity')
+        if ($Bearer) {
+            $request.Headers.Authorization = [System.Net.Http.Headers.AuthenticationHeaderValue]::new('Bearer', $Bearer)
+        }
+        if ($null -ne $Data) {
+            $json = ConvertTo-Json -InputObject $Data -Compress
+            $request.Content = [System.Net.Http.StringContent]::new($json, [Text.Encoding]::UTF8, 'application/json')
+        }
+        $response = $client.SendAsync($request, [System.Net.Http.HttpCompletionOption]::ResponseHeadersRead).GetAwaiter().GetResult()
+        [pscustomobject]@{
+            Status = [int]$response.StatusCode
+            Length = $response.Content.Headers.ContentLength
+            Chunked = $response.Headers.TransferEncodingChunked
+            Encoding = $response.Content.Headers.ContentEncoding -join ','
+            Body = if ([int]$response.StatusCode -eq 200) {
+                $response.Content.ReadAsStringAsync().GetAwaiter().GetResult() | ConvertFrom-Json
+            }
+        }
+    } finally {
+        if ($response) { $response.Dispose() }
+        $request.Dispose()
+    }
+}
+try {
+    # Aguarde brevemente e repita somente health se o provedor ainda estiver iniciando.
+    Invoke-BridgeCheck 'health' $null
+    Invoke-BridgeCheck 'health' 'token-invalido'
+    $health = Invoke-BridgeCheck 'health' $token
+    if ($health.Status -ne 200 -or $health.Body.ok -ne $true -or $health.Body.api_version -ne '1') {
+        throw 'Prontidão HTTPS ainda não confirmada.'
+    }
+    $health
+    Invoke-BridgeCheck 'modbus/read' $token @{address=5; count=1}
+} finally {
+    $client.Dispose()
+    Remove-Variable token
+}
+```
+
+4. Espere 401 nos dois primeiros health, 200 com Bearer válido e 200 na leitura. Confirme que health não gerou telegrama. Registre o status, o framing e se houve compressão. Para o ciclo completo, use o [roteiro LAB05 via PowerShell](local-validation.md#ciclo-via-windows-powershell-51-ou-powershell-7), substituindo apenas a origem em `$base` pela URL verificada com HTTPS. Execute o ciclo uma única vez. Se uma escrita ficar incerta, confira telemetria e diagnóstico antes de enviar outro comando.
+5. Teste Ctrl+C e, em nova execução, expiração com `--session-ttl 60`. Confira localmente o fim do subprocesso e do tráfego, e externamente que a URL antiga deixou de responder com sucesso. O provedor pode levar algum tempo para atualizar a rota. Reinicie explicitamente e use o token antigo no health da nova URL para confirmar 401, depois valide o novo token. Evite salvar cabeçalhos de requisição e tokens em históricos, capturas ou evidências.
+
+## 9. Framing, TLS e riscos residuais
+
+No modo túnel, o Bridge envia `Cache-Control: no-store, no-transform`, e o Arduino pede `Accept-Encoding: identity`. A recomendação do provedor para preservar Content-Length é [no-transform na origem](https://developers.cloudflare.com/speed/optimization/content/compression/#content-length-header-handling). O cliente também aceita chunked HTTP/1.1 simples. Mantém 1 KiB de JSON decodificado, 2 KiB agregados para cabeçalhos e metadados, prazo de recepção de 9 s e recusa compressão, framing ambíguo, trailers, extensão de chunk e redirecionamentos. Respostas inválidas de proxy preservam incerteza de escrita e não causam reenvio. O framing real da Cloudflare permanece pendente de observação.
+
+Em HTTPS no ESP32, configure o hostname anunciado, sincronize o relógio e use a CA de confiança da cadeia efetivamente apresentada. Obtenha o PEM da CA pelo repositório oficial do emissor ou por uma fonte de confiança do sistema. A cadeia pode mudar. O SDK validado por compilação foi Arduino ESP32 3.3.5, cuja release indica ESP-IDF 5.5.1+. A revisão dos [avisos do ESP-IDF](https://espressif.github.io/esp-idf-security-dashboard/) incluiu Wi-Fi, lwIP e TLS. Os avisos sobre servidor DHCP, WPS, provisionamento e Bluetooth têm superfícies diferentes da aplicação, que usa Wi-Fi estação sem WPS. A revisão do Mbed TLS e de backports do pacote embarcado ainda é parcial. Antes do ensaio em hardware, registre o SDK e o Mbed TLS efetivamente vinculados e reavalie as correções aplicáveis àquele build.
+
+A Cloudflare é intermediária de confiança e termina o TLS público. Um Bearer vazado funciona durante a validade da sessão. Os limites locais não garantem proteção contra abuso distribuído. Quick Tunnel não oferece SLA nem URL estável. Encerramento abrupto do pai ou falha do SO pode deixar o filho ativo. Nesse caso, confira e encerre manualmente o processo pertencente ao teste. Em um teste autorizado, confirme o comportamento real de Host, framing, autenticação e encerramento antes de aprovar a 08.5.
