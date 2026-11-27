@@ -16,7 +16,7 @@ arduino-cli compile --fqbn esp32:esp32:esp32 --library libraries/VirtualDriveCli
 arduino-cli compile --fqbn esp32:esp32:esp32 --library libraries/VirtualDriveClient libraries/VirtualDriveClient/examples/DriveCycle
 ```
 
-O core fornece `WiFi`, `WiFiClient` e `WiFiClientSecure`. ArduinoJson 6.21.6 usa um documento com capacidade fixa para validar as respostas, inclusive a leitura de 125 registradores.
+O core fornece `WiFi`, `HTTPClient` e `WiFiClientSecure`. ArduinoJson 6.21.6 cria os JSONs das requisições e valida o conteúdo recebido. Os documentos são temporários, têm capacidade limitada e mantêm seus pools no heap. A leitura de 125 registradores continua suportada.
 
 ## Interface
 
@@ -52,7 +52,7 @@ Leituras e escritas usam endereços base zero. O buffer deve comportar `count` v
 
 - `Network` indica falha de rede, de TLS ou de envio. `Timeout` indica expiração detectada pelo cliente. `InvalidResponse` indica HTTP ou JSON inesperado, truncado ou fora do limite. O status HTTP fica disponível quando foi possível lê-lo.
 - `Http` indica um erro do contrato com envelope válido. HTTP 401 requer conferir o token. HTTP 422 com `modbusException` registra rejeição pelo inversor. Em 429, aguarde antes de iniciar uma nova consulta. Uma escrita incerta exige conferir registradores e telemetria antes de decidir se deve emitir outro comando.
-- Resposta JSON com `Content-Length` ou `Transfer-Encoding: chunked` em HTTP/1.1. O cliente limita o corpo a 1 KiB e o conjunto de cabeçalhos e metadados de chunks a 2 KiB. Solicita `Accept-Encoding: identity` e rejeita compressão, redirecionamentos e framing ambíguo. Chunks com extensões ou trailers são rejeitados.
+- Resposta JSON com `Content-Length` ou `Transfer-Encoding: chunked` em HTTP/1.1. `HTTPClient::writeToStream()` decodifica os chunks e entrega o corpo a um buffer de até 1 KiB. O cliente limita cabeçalhos e metadados lidos a 2 KiB, solicita `Accept-Encoding: identity` e rejeita compressão, redirecionamentos e comprimentos ambíguos. A sintaxe de framing, incluindo extensões e trailers de chunks, segue o parser do SDK. A sintaxe JSON segue o ArduinoJson, com verificação do contrato e rejeição de conteúdo após o objeto.
 - São solicitados 3 s de timeout de conexão TCP e 5 s para a negociação TLS. A recepção completa tem um prazo de 9 s depois do envio, cobrindo os 7,25 s de processamento do Bridge. DNS e escrita no socket obedecem aos limites do core ESP32, então o tempo da chamada pode exceder 9 s.
 - Em HTTPS, conecte usando o nome que consta no certificado, forneça a CA correspondente e tenha o relógio sincronizado. O cliente não volta automaticamente para HTTP quando TLS falha.
 
@@ -61,7 +61,7 @@ Leituras e escritas usam endereços base zero. O buffer deve comportar `count` v
 - **BasicRead** lê P0005 a cada segundo e para o polling se houver erro.
 - **DriveCycle** confirma P0100/P0101, executa giro direto e reverso a 30 Hz, para por rampa e monitora P0680/P0681/P0005. Cada partida envia um único FC16. O ciclo roda uma vez por inicialização. Em erro, interrompe as requisições sem repetir comandos. Se o motor já estiver em movimento, a reação à perda de comunicação segue o watchdog parametrizado no VirtualDrive.
 
-A compilação pode ser conferida com os comandos acima. O [workflow Arduino client](../../.github/workflows/arduino-client.yml) também compila os exemplos e roda os testes de host com o transporte de produção ligado a um dublê do SDK.
+A compilação pode ser conferida com os comandos acima. O [workflow Arduino client](../../.github/workflows/arduino-client.yml) também compila os exemplos e roda os testes de host com o `HTTPClient` real do core ligado a um socket simulado, com sanitizadores de memória. O teste inspeciona o hostname e a CA usados na configuração. A negociação TLS real e a medição de heap e stack no ESP32 simulado ficam no [backlog experimental](../../docs/bridge/backlog.md).
 
 Os sketches usam endereços fictícios. Em uma futura bancada autorizada, ajuste `BRIDGE_URL`, o PEM em `ROOT_CA` e `NTP_SERVER`. Grave o sketch, abra o Monitor Serial a 115200, selecione nova linha e informe rede, senha e token pelos prompts. As credenciais não são embutidas no firmware. Use a porta serial local, sem salvar ou compartilhar seu histórico.
 

@@ -17,9 +17,11 @@ Esta preparação é feita uma vez. Abra o [modelo Arduino ESP32](https://wokwi.
 | --- | --- |
 | `sketch.ino`, `diagram.json`, `root_ca.h` | Arquivos desta pasta |
 | `libraries.txt` | Arquivo desta pasta. Se necessário, crie a aba adicionando ArduinoJson pelo **Library Manager** e deixe a linha `ArduinoJson@6.21.6`. |
-| `VirtualDriveClient.h`, `VirtualDriveClient.cpp`, `HttpTransport.h`, `HttpTransport.cpp`, `Esp32Transport.cpp` | Copie o conteúdo dos [arquivos da biblioteca](../../libraries/VirtualDriveClient/src), mantendo os nomes. |
+| `VirtualDriveClient.h`, `VirtualDriveClient.cpp` | Copie o conteúdo dos [arquivos da biblioteca](../../libraries/VirtualDriveClient/src), mantendo os nomes. |
 
 Se preferir reunir os arquivos numa pasta antes de copiar, execute da raiz do repositório `python labs/06-wokwi/prepare.py caminho/novo`. Também é possível copiar cada arquivo diretamente do GitHub. O Wokwi faz toda a compilação ao iniciar a simulação. A fila gratuita pode demorar. Faça a primeira compilação com os placeholders para testar a montagem antes de iniciar o túnel. O projeto usa a rede `Wokwi-GUEST` e o gateway público padrão. [Bibliotecas no Wokwi](https://docs.wokwi.com/guides/libraries) · [Rede do ESP32](https://docs.wokwi.com/guides/esp32-wifi)
+
+Se você já montou o LAB06, substitua as duas abas da biblioteca pela versão atual e remova `Esp32Transport.cpp`, `HttpTransport.cpp` e `HttpTransport.h`. Deixe a stack padrão do ESP32. Se você adicionou `SET_LOOP_TASK_STACK_SIZE()` no sketch local, retire essa linha para o novo ensaio.
 
 ## Executar o ciclo
 
@@ -45,7 +47,7 @@ Se preferir reunir os arquivos numa pasta antes de copiar, execute da raiz do re
 
 ## Quando algo falhar
 
-- Um erro encerra o ensaio sem repetir escritas. Se aparecer **Escrita sem confirmação**, confira o estado e o Diagnóstico da GUI antes de reiniciar. Para HTTP 401, confira o token e o prazo da sessão. Para falha sem código HTTP, confira a conexão, o relógio, a URL e a disponibilidade do túnel.
+- Um erro encerra o ensaio sem repetir escritas. Se aparecer **Escrita sem confirmação**, confira o estado e o Diagnóstico da GUI antes de reiniciar. Para HTTP 401, confira o token e o prazo da sessão. Se aparecer `tipo=4`, o cliente atingiu um timeout. Para falha sem código HTTP, confira a conexão, o relógio, a URL e a disponibilidade do túnel.
 - O watchdog conta tempo no PC. O sketch espera 500 ms **simulados** entre amostras e faz duas leituras por amostra. A 5% de velocidade, 500 ms simulados levam cerca de 10 s reais, além da latência de rede. Se o watchdog atuar, confira no Diagnóstico a maior lacuna em tempo real entre telegramas. Se precisar de margem, ajuste P0806 acima da lacuna medida, registre o valor e repita com o motor parado. Mantenha P0313 = 1 e P0806 positivo.
 - As raízes públicas já estão em `root_ca.h`. O ESP32 verifica o certificado e o hostname do túnel. Se o provedor trocar para uma cadeia fora do conjunto, a conexão falhará e as raízes devem ser revisadas no repositório. [Google Trust Services](https://pki.goog/repository/) · [Let's Encrypt](https://letsencrypt.org/certificates/) · [SSL.com](https://www.ssl.com/repository/)
 

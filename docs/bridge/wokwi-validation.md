@@ -33,4 +33,4 @@ Se quiser testar os controles de forma separada, encerre o ensaio nominal primei
 - **TLS.** Em outro sketch Web, sem token, use `WiFiClientSecure`, sincronize o relógio e conecte a endpoints controlados com cadeia confiável. Confirme sucesso no nome correto, falha com uma CA sem relação com a cadeia e falha com um hostname fora do SAN que apresente a mesma cadeia. Limite o diagnóstico ao handshake.
 - **Perda de comunicação.** Em uma sessão separada, encerre o Bridge durante o giro simulado e observe a ausência de novas transações e a reação do watchdog. Restabeleça o estado inicial na GUI antes de novo ensaio.
 
-A validação ponta a ponta com o Bridge, Quick Tunnel e beta.1 permanece pendente.
+A validação ponta a ponta com o Bridge, Quick Tunnel e beta.1 permanece pendente. Na 08.5.1, a biblioteca passou a usar o parser HTTP nativo e documentos JSON no heap. O ensaio com a stack padrão, incluindo medições de memória, está no [backlog técnico](backlog.md).

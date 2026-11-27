@@ -72,7 +72,7 @@ Entregar na branch e PR #11 existentes, sem merge, tag, release ou publicação 
 A instalação, a interface pública e o roteiro de validação estão no [README da biblioteca](../../libraries/VirtualDriveClient/README.md).
 
 - `VirtualDriveClient.cpp` serializa as operações do contrato, valida o resultado completo antes de atualizar o buffer e distingue rejeição confirmada de escrita incerta. A biblioteca não reenvia escritas.
-- `HttpTransport.cpp` limita a leitura e interpreta a resposta HTTP do Bridge. `Esp32Transport.cpp` usa os clientes de rede do core diretamente para impor um único prazo de recepção e limites de tamanho sobre cabeçalhos e corpo. Cada chamada fecha seu socket.
+- Na revisão 08.5.1, `VirtualDriveClient.cpp` usa `HTTPClient` e `WiFiClientSecure` nativos. `writeToStream()` recebe o corpo já decodificado, inclusive em respostas chunked. O cliente limita os bytes lidos e o tempo de recepção. Os documentos ArduinoJson usam pools temporários no heap. Cada chamada fecha seu socket.
 - O CI roda os testes de host com um dublê do SDK que exercita a serialização, a autenticação e a escolha do transporte. Também compila BasicRead e DriveCycle para `esp32:esp32:esp32`, com Arduino CLI 1.3.1, core 3.3.5 e ArduinoJson 6.21.5.
 - A validação desta etapa usa compilação e transporte simulado. O usuário confirmou qualitativamente o roteiro de validação local (compilação); não foram fornecidos logs individuais. O ensaio de TLS com certificados reais no ESP32 e o ensaio ponta a ponta com a beta.1 ficam pendentes.
 
