@@ -11,6 +11,7 @@ httpx = pytest.importorskip("httpx")
 
 from virtualdrive.bridge.api import create_app
 from virtualdrive.bridge.modbus_client import ModbusBridgeClient
+from virtualdrive.bridge.session import SessionManager
 from virtualdrive.devices.cfw500.drive import DriveModel
 from virtualdrive.devices.cfw500.presets import Preset
 from virtualdrive.protocols import tcp
@@ -34,9 +35,11 @@ async def simulator():
 
 
 @asynccontextmanager
-async def session(port, headers, *, io_timeout=0.6, admission_timeout=0.25):
+async def session(port, *, manager=None, io_timeout=0.6, admission_timeout=0.25):
     client = ModbusBridgeClient(port, io_timeout=io_timeout, admission_timeout=admission_timeout)
-    app = create_app(token=headers["Authorization"].split()[1], backend=client)
+    manager = manager if manager is not None else SessionManager()
+    headers = {"Authorization": f"Bearer {manager.take_token()}"}
+    app = create_app(session=manager, backend=client)
     transport = httpx.ASGITransport(app=app)
     async with app.router.lifespan_context(app):
         async with httpx.AsyncClient(
@@ -62,10 +65,10 @@ async def assert_closed(adapter):
             await asyncio.sleep(0.01)
 
 
-def test_lab05_cycle_on_real_adapter(headers):
+def test_lab05_cycle_on_real_adapter():
     async def scenario():
         async with simulator() as (drive, adapter):
-            async with session(adapter.bound_port, headers) as http:
+            async with session(adapter.bound_port) as http:
                 assert (await http.get(HEALTH)).json()["modbus"] == "unknown"
                 assert not requests(adapter)
                 assert await read(http, 100) == [100]
@@ -114,12 +117,12 @@ def test_lab05_cycle_on_real_adapter(headers):
     asyncio.run(scenario())
 
 
-def test_pause_timeout_watchdog_and_reconnection_without_replay(headers):
+def test_pause_timeout_watchdog_and_reconnection_without_replay():
     async def scenario():
         async with simulator() as (drive, adapter):
             drive.write_engineering(806, 0.2)
             drive.write_engineering(313, 1)
-            async with session(adapter.bound_port, headers, io_timeout=0.35, admission_timeout=0.04) as http:
+            async with session(adapter.bound_port, io_timeout=0.35, admission_timeout=0.04) as http:
                 start = await http.post(WRITE_MULTIPLE, json={"address": 684, "values": [23, 4096]})
                 assert start.status_code == 200
                 before = len(requests(adapter))
@@ -166,19 +169,19 @@ def test_pause_timeout_watchdog_and_reconnection_without_replay(headers):
     asyncio.run(scenario())
 
 
-def test_unavailable_and_wrong_identity_do_not_send_writes(headers, monkeypatch):
+def test_unavailable_and_wrong_identity_do_not_send_writes(monkeypatch):
     async def scenario():
         body = {"address": 100, "value": 50}
         with socket.socket() as reserved:
             reserved.bind(("127.0.0.1", 0))
-            async with session(reserved.getsockname()[1], headers) as http:
+            async with session(reserved.getsockname()[1]) as http:
                 response = await http.post(WRITE, json=body)
                 assert response.status_code == 503
                 assert set(response.json()["error"]) == {"code", "message"}
                 assert (await http.get(HEALTH)).json()["modbus"] == "disconnected"
 
         async with simulator() as (drive, adapter):
-            async with session(adapter.bound_port, headers) as http:
+            async with session(adapter.bound_port) as http:
                 response = await http.post(WRITE, json=body)
                 assert response.status_code == 502
                 assert set(response.json()["error"]) == {"code", "message"}
@@ -197,10 +200,10 @@ def test_unavailable_and_wrong_identity_do_not_send_writes(headers, monkeypatch)
     asyncio.run(scenario())
 
 
-def test_cancelled_write_closes_connection(headers):
+def test_cancelled_write_closes_connection():
     async def scenario():
         async with simulator() as (_drive, adapter):
-            async with session(adapter.bound_port, headers) as http:
+            async with session(adapter.bound_port) as http:
                 assert await read(http, 100) == [100]
                 adapter.pause()
                 before = len(requests(adapter))
@@ -222,10 +225,10 @@ def test_cancelled_write_closes_connection(headers):
     asyncio.run(scenario())
 
 
-def test_unexpected_write_echo_is_not_an_acknowledgement(headers, monkeypatch):
+def test_unexpected_write_echo_is_not_an_acknowledgement(monkeypatch):
     async def scenario():
         async with simulator() as (drive, adapter):
-            async with session(adapter.bound_port, headers) as http:
+            async with session(adapter.bound_port) as http:
                 response = await http.post(WRITE, json={"address": 100, "value": 50})
                 assert response.status_code == 502
                 assert response.json()["error"]["write_outcome"] == "unknown"
@@ -245,11 +248,11 @@ def test_unexpected_write_echo_is_not_an_acknowledgement(headers, monkeypatch):
     asyncio.run(scenario())
 
 
-def test_identity_deadline_expires_before_any_write(headers):
+def test_identity_deadline_expires_before_any_write():
     async def scenario():
         async with simulator() as (drive, adapter):
             adapter.pause()
-            async with session(adapter.bound_port, headers, io_timeout=0.35) as http:
+            async with session(adapter.bound_port, io_timeout=0.35) as http:
                 # Limite externo para detectar espera além do orçamento de conexão e FC43.
                 async with asyncio.timeout(0.85):
                     response = await http.post(WRITE, json={"address": 100, "value": 50})
@@ -258,5 +261,193 @@ def test_identity_deadline_expires_before_any_write(headers):
                 assert requests(adapter) == [bytes.fromhex("2b 0e 01 00")]
                 assert drive.store.read_raw(100) == [100]
                 await assert_closed(adapter)
+
+    asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("phase", ["connect", "identify"])
+def test_expiration_during_connection_or_identity_prevents_write(monkeypatch, phase):
+    from pymodbus.client import AsyncModbusTcpClient
+    from virtualdrive.bridge.session import SessionState
+
+    async def scenario():
+        reached = asyncio.Event()
+        release = asyncio.Event()
+        now = [0]
+        manager = SessionManager(10, clock=lambda: now[0])
+        name = "connect" if phase == "connect" else "read_device_information"
+        original = getattr(AsyncModbusTcpClient, name)
+
+        async def gated(self, *args, **kwargs):
+            result = await original(self, *args, **kwargs)
+            reached.set()
+            await release.wait()
+            return result
+
+        monkeypatch.setattr(AsyncModbusTcpClient, name, gated)
+        async with simulator() as (drive, adapter):
+            async with session(adapter.bound_port, manager=manager) as http:
+                pending = asyncio.create_task(http.post(WRITE, json={"address": 100, "value": 50}))
+                try:
+                    await asyncio.wait_for(reached.wait(), 1)
+                    now[0] = 10
+                    assert manager.state is SessionState.EXPIRED
+                    release.set()
+                    response = await asyncio.wait_for(pending, 1)
+                    assert response.status_code == 401
+                    assert "write_outcome" not in response.json()["error"]
+                    assert [pdu[0] for pdu in requests(adapter)] == ([] if phase == "connect" else [43])
+                    assert drive.store.read_raw(100) == [100]
+                    await assert_closed(adapter)
+                finally:
+                    release.set()
+                    await asyncio.gather(pending, return_exceptions=True)
+
+    asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("reason", ["expired", "revoked"])
+def test_invalidated_session_drains_wire_write_and_rejects_waiter(monkeypatch, reason):
+    async def scenario():
+        queued = asyncio.Event()
+        now = [0]
+        manager = SessionManager(10, clock=lambda: now[0])
+        original = ModbusBridgeClient.execute
+
+        async def spy(self, operation, *, admit):
+            if operation.address == 101:
+                queued.set()
+            return await original(self, operation, admit=admit)
+
+        monkeypatch.setattr(ModbusBridgeClient, "execute", spy)
+        async with simulator() as (_drive, adapter):
+            async with session(adapter.bound_port, manager=manager, io_timeout=0.35, admission_timeout=0.6) as http:
+                assert await read(http, 100) == [100]
+                before = len(requests(adapter))
+                adapter.pause()
+                active = asyncio.create_task(http.post(WRITE, json={"address": 100, "value": 50}))
+                pending = None
+                try:
+                    async with asyncio.timeout(1):
+                        while len(requests(adapter)) == before:
+                            await asyncio.sleep(0.005)
+                    pending = asyncio.create_task(http.post(WRITE, json={"address": 101, "value": 40}))
+                    await asyncio.wait_for(queued.wait(), 1)
+                    if reason == "expired":
+                        now[0] = 10
+                    else:
+                        manager.revoke()
+
+                    assert (await http.get(HEALTH)).status_code == 401
+                    sent, unsent = await asyncio.wait_for(asyncio.gather(active, pending), 1)
+                    assert sent.status_code == 504
+                    assert sent.json()["error"]["write_outcome"] == "unknown"
+                    assert unsent.status_code == 401
+                    assert "write_outcome" not in unsent.json()["error"]
+                    await assert_closed(adapter)
+                    assert requests(adapter)[before:] == [bytes.fromhex("06 00 64 00 32")]
+                finally:
+                    active.cancel()
+                    if pending:
+                        pending.cancel()
+                    await asyncio.gather(*(task for task in (active, pending) if task), return_exceptions=True)
+
+    asyncio.run(scenario())
+
+
+def test_idle_expiry_closes_real_socket_and_watchdog_stops_motor():
+    from time import monotonic
+
+    async def scenario():
+        offset = [0.0]
+        manager = SessionManager(10, clock=lambda: monotonic() + offset[0])
+        offset[0] = 8.5
+        async with simulator() as (drive, adapter):
+            drive.write_engineering(806, 5)
+            drive.write_engineering(313, 1)
+            async with session(adapter.bound_port, manager=manager) as http:
+                assert (await http.post(WRITE_MULTIPLE, json={"address": 684, "values": [23, 4096]})).status_code == 200
+                drive.tick(2)
+                assert drive.frequency > 0
+                before = len(requests(adapter))
+                # Nenhum HTTP adicional deve ser necessário para fechar a conexão.
+                async with asyncio.timeout(3):
+                    while adapter.client_count:
+                        await asyncio.sleep(0.02)
+                assert (await http.get(HEALTH)).status_code == 401
+                drive.tick(5.1)
+                assert drive.frequency == 0 and drive.alarm == 149
+                assert len(requests(adapter)) == before
+
+    asyncio.run(scenario())
+
+
+def test_confirmed_in_flight_write_keeps_ack_after_revocation(monkeypatch):
+    async def scenario():
+        seen = asyncio.Event()
+        release = asyncio.Event()
+        manager = SessionManager()
+        original = ModbusBridgeClient._exchange
+
+        async def gate(self, operation, *, writing=False):
+            response = await original(self, operation, writing=writing)
+            if writing:
+                seen.set()
+                await release.wait()
+            return response
+
+        monkeypatch.setattr(ModbusBridgeClient, "_exchange", gate)
+        async with simulator() as (drive, adapter):
+            async with session(adapter.bound_port, manager=manager) as http:
+                pending = asyncio.create_task(http.post(WRITE, json={"address": 100, "value": 50}))
+                try:
+                    await asyncio.wait_for(seen.wait(), 1)
+                    manager.revoke()
+                    assert drive.store.read_raw(100) == [50]
+                    assert adapter.client_count == 1
+                    assert (await http.get(HEALTH)).status_code == 401
+                    release.set()
+                    result = await asyncio.wait_for(pending, 1)
+                    assert result.json() == {"ok": True, "address": 100, "count": 1}
+                    assert [pdu[0] for pdu in requests(adapter)] == [43, 6]
+                    await assert_closed(adapter)
+                finally:
+                    release.set()
+                    await asyncio.gather(pending, return_exceptions=True)
+
+    asyncio.run(scenario())
+
+
+def test_last_admission_gate_runs_at_pdu_send(monkeypatch):
+    from pymodbus.client import AsyncModbusTcpClient
+
+    async def scenario():
+        seen = asyncio.Event()
+        release = asyncio.Event()
+        manager = SessionManager()
+        original = AsyncModbusTcpClient.write_register
+
+        async def gate(self, *args, **kwargs):
+            seen.set()
+            await release.wait()
+            return await original(self, *args, **kwargs)
+
+        monkeypatch.setattr(AsyncModbusTcpClient, "write_register", gate)
+        async with simulator() as (drive, adapter):
+            async with session(adapter.bound_port, manager=manager) as http:
+                pending = asyncio.create_task(http.post(WRITE, json={"address": 100, "value": 50}))
+                try:
+                    await asyncio.wait_for(seen.wait(), 1)
+                    manager.revoke()
+                    release.set()
+                    result = await asyncio.wait_for(pending, 1)
+                    assert result.status_code == 401
+                    assert "write_outcome" not in result.json()["error"]
+                    assert [pdu[0] for pdu in requests(adapter)] == [43]
+                    assert drive.store.read_raw(100) == [100]
+                    await assert_closed(adapter)
+                finally:
+                    release.set()
+                    await asyncio.gather(pending, return_exceptions=True)
 
     asyncio.run(scenario())

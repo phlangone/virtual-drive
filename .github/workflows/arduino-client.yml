@@ -5,10 +5,12 @@ on:
     branches: ['**']
     paths:
       - 'libraries/VirtualDriveClient/**'
+      - 'src/virtualdrive/bridge/**'
       - '.github/workflows/arduino-client.yml'
   pull_request:
     paths:
       - 'libraries/VirtualDriveClient/**'
+      - 'src/virtualdrive/bridge/**'
       - '.github/workflows/arduino-client.yml'
   workflow_dispatch:
 

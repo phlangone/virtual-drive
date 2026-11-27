@@ -3,9 +3,6 @@
 import pytest
 
 
-TOKEN = "token-de-teste"
-
-
 class FakeBackend:
     state = "unknown"
 
@@ -14,9 +11,10 @@ class FakeBackend:
         self.closed = False
         self.error = None
 
-    async def execute(self, request):
+    async def execute(self, request, *, admit):
         from virtualdrive.bridge.schemas import ReadRequest
 
+        admit()
         self.calls.append(request)
         if self.error is not None:
             raise self.error
@@ -24,7 +22,7 @@ class FakeBackend:
             return {"ok": True, "address": request.address, "values": [300] * request.count}
         return {"ok": True, "address": request.address, "count": request.length}
 
-    def close(self):
+    async def drain(self):
         self.closed = True
 
 
@@ -34,15 +32,22 @@ def backend():
 
 
 @pytest.fixture
-def app(backend):
-    from virtualdrive.bridge.api import create_app
+def session_manager():
+    from virtualdrive.bridge.session import SessionManager
 
-    return create_app(token=TOKEN, backend=backend)
+    return SessionManager()
 
 
 @pytest.fixture
-def headers():
-    return {"Authorization": f"Bearer {TOKEN}"}
+def app(backend, session_manager):
+    from virtualdrive.bridge.api import create_app
+
+    return create_app(session=session_manager, backend=backend)
+
+
+@pytest.fixture
+def headers(session_manager):
+    return {"Authorization": f"Bearer {session_manager.take_token()}"}
 
 
 @pytest.fixture

@@ -130,3 +130,46 @@ def test_capacity_and_body_deadline(http, monkeypatch):
 
     monkeypatch.setattr(security, "BODY_TIMEOUT", 0.25)
     asyncio.run(scenario())
+
+
+@pytest.mark.parametrize(("body", "expected"), [
+    (b'{"address":5,"address":6,"count":1}', 400),
+    (b'{"address":5,"count":1,"extra":{"x":0,"x":1}}', 400),
+    (b'{"address":5,"count":Infinity}', 400),
+    ('{"address":5,"count":1}'.encode("utf-16"), 400),
+])
+def test_reject_ambiguous_json(http, backend, body, expected):
+    async def scenario():
+        async with http:
+            response = await http.post(READ, content=body, headers=JSON)
+            assert response.status_code == expected
+            assert not backend.calls
+
+    asyncio.run(scenario())
+
+
+def test_peer_header_size_and_framing(app, http, backend, headers):
+    import httpx
+
+    async def scenario():
+        transport = httpx.ASGITransport(app=app, client=("192.0.2.1", 40000))
+        async with httpx.AsyncClient(transport=transport, base_url="http://127.0.0.1", headers=headers) as remote:
+            rejected = await remote.get(HEALTH, headers={"X-Forwarded-For": "127.0.0.1"})
+            assert rejected.status_code == 422
+        async with http:
+            for invalid in (
+                [("Host", "127.0.0.1"), ("Host", "localhost")],
+                [("Content-Type", "application/json"), ("Content-Type", "application/json")],
+                [("Content-Length", "23"), ("Content-Length", "23")],
+                [("Content-Length", "23"), ("Transfer-Encoding", "chunked")],
+                [("Content-Encoding", "gzip")],
+                [("X-Long", "x" * 8192)],
+                [("X-Counter", "X")] * 65,
+            ):
+                response = await http.post(
+                    READ, content=b'{"address":5,"count":1}', headers=invalid,
+                )
+                assert response.status_code == 422
+            assert not backend.calls
+
+    asyncio.run(scenario())
