@@ -5,11 +5,13 @@ on:
     branches: ['**']
     paths:
       - 'libraries/VirtualDriveClient/**'
+      - 'labs/06-wokwi/**'
       - 'src/virtualdrive/bridge/**'
       - '.github/workflows/arduino-client.yml'
   pull_request:
     paths:
       - 'libraries/VirtualDriveClient/**'
+      - 'labs/06-wokwi/**'
       - 'src/virtualdrive/bridge/**'
       - '.github/workflows/arduino-client.yml'
   workflow_dispatch:
@@ -31,6 +33,8 @@ jobs:
       - name: Instalar ArduinoJson
         run: |
           export ARDUINO_DIRECTORIES_USER="$RUNNER_TEMP/arduino-user"
+          export ARDUINO_DIRECTORIES_DATA="$RUNNER_TEMP/arduino-data"
+          printf 'ARDUINO_DIRECTORIES_DATA=%s\n' "$ARDUINO_DIRECTORIES_DATA" >> "$GITHUB_ENV"
           printf 'ARDUINO_DIRECTORIES_USER=%s\n' "$ARDUINO_DIRECTORIES_USER" >> "$GITHUB_ENV"
           arduino-cli core update-index --additional-urls "$ESP32_INDEX"
           arduino-cli lib install ArduinoJson@6.21.6
@@ -43,10 +47,23 @@ jobs:
             -o "$RUNNER_TEMP/test-client"
           "$RUNNER_TEMP/test-client"
       - name: Instalar o core ESP32
-        run: arduino-cli core install esp32:esp32@3.3.5 --additional-urls "$ESP32_INDEX"
+        run: arduino-cli core install esp32:esp32@3.3.13 --additional-urls "$ESP32_INDEX"
       - name: Compilar BasicRead e DriveCycle
         run: |
           for sketch in BasicRead DriveCycle; do
             arduino-cli compile --fqbn esp32:esp32:esp32 --library "$CLIENT_DIR" \
               "$CLIENT_DIR/examples/$sketch"
           done
+      - name: Verificar fontes e compilar LAB06
+        run: |
+          python3 -m unittest discover -s labs/06-wokwi -v
+          python3 labs/06-wokwi/prepare.py "$RUNNER_TEMP/lab06/sketch"
+          arduino-cli compile --fqbn esp32:esp32:esp32 --output-dir "$RUNNER_TEMP/lab06/fw" \
+            "$RUNNER_TEMP/lab06/sketch"
+          nm_tool=$(find "$ARDUINO_DIRECTORIES_DATA/packages/esp32/tools/esp-x32" \
+            -type f -name xtensa-esp32-elf-nm -print -quit)
+          "$nm_tool" --defined-only "$RUNNER_TEMP/lab06/fw/sketch.ino.elf" > "$RUNNER_TEMP/lab06/symbols"
+          grep -E ' [Tt] mbedtls_ssl_tls12_' "$RUNNER_TEMP/lab06/symbols"
+          if grep -E ' [Tt] mbedtls_ssl_tls13_' "$RUNNER_TEMP/lab06/symbols"; then
+            exit 1
+          fi
