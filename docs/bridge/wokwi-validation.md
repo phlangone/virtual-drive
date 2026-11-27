@@ -1,6 +1,6 @@
 # Etapa 08.5 — Validação com Wokwi Web gratuito (LAB06)
 
-**Estado:** especificação para implementação e posterior ensaio do usuário.  
+**Estado:** implementação entregue para revisão. Ensaio experimental no Wokwi Web pendente.  
 **Branch:** feature/wokwi-bridge · PR #11 existente.  
 **Base:** API v1, VirtualDriveClient, segurança 08.3 e Quick Tunnel 08.4 validado pelo usuário em 27/11/2026.
 
@@ -49,3 +49,20 @@ Sequência LAB05: perfil Pronto para TCP, P0313=1, P0806=5 s inicialmente, P0403
 - [Quick Tunnel e pendências TLS](cloudflare-tunnel.md)
 - [Cliente Arduino](arduino-client.md)
 - [LAB05](../../labs/05-modbus-tcp/README.md)
+
+## 6. SDK e evidências
+
+Arduino CLI **1.3.1**, ArduinoJson **6.21.6**, placa `esp32:esp32:esp32`, core Arduino ESP32 **3.3.13**. O pacote oficial `esp32-libs-3.3.13.zip` do ESP32 clássico tem SHA-256 `5c560afdcd770345b4714f087d4ec3a3e4a1e7ab0dc078bdab469456974a230e`. O `versions.txt` desse pacote aponta para ESP-IDF `a45de8ccca1` e a biblioteca ESP-IDF contém `v5.5.6-436-ga45de8ccca1`. O submódulo de Mbed TLS dessa revisão é `2b96dd8eebe880f304c69976b3c2fa0c5100cbb6`, versão **3.6.7**. [Release Arduino](https://github.com/espressif/arduino-esp32/releases/tag/3.3.13) · [Submódulo no IDF](https://github.com/espressif/esp-idf/tree/a45de8ccca1/components/mbedtls)
+
+| Aviso | Situação nessa combinação |
+| --- | --- |
+| [CVE-2026-49300](https://mbed-tls.readthedocs.io/en/latest/security-advisories/mbedtls-security-advisory-2026-07-x509-ca-bit-forgery-invalid-basicconstraints/) | As duas correções oficiais publicadas para a série 3.6, `07f45b8` e `4fb9c9e`, constam como ancestrais do submódulo da Espressif. |
+| [CVE-2026-115490](https://mbed-tls.readthedocs.io/en/latest/security-advisories/mbedtls-security-advisory-2026-11-tls-version-confusion/) | A versão nominal 3.6.7 está no intervalo afetado. O pacote ESP32 clássico compila somente TLS 1.2, conforme a mitigação oficial. A configuração DIO e QIO habilita TLS 1.2 e omite TLS 1.3. O ELF do LAB06 contém símbolos TLS 1.2 e não contém símbolos de implementação TLS 1.3. |
+
+O sketch verifica o alvo e a configuração do SDK na compilação. Em execução exige a revisão de ESP-IDF acima, confere a versão vinculada do Mbed TLS e mantém validação de CA e hostname. Esses controles se referem aos dois avisos analisados. O teste real de CA e hostname permanece pendente.
+
+## 7. Distribuição e validação
+
+- [LAB06](../../labs/06-wokwi/README.md) contém firmware, diagrama, dependências e o roteiro PowerShell. `prepare.py` copia byte a byte as fontes canônicas e gera a CA pública localmente. A paridade e a compilação desses arquivos são verificadas no CI.
+- A distribuição preferida usa abas com fontes editáveis. O SDK do compilador Web gratuito e a compilação desse conjunto de abas ainda não foram confirmados. Até essa confirmação, use o binário do SDK pinado. A documentação do Wokwi e o menu observado no modelo oficial sem login oferecem upload de firmware. O seletor foi acionado, mas a automação do navegador remoto não conseguiu anexar o binário, de modo que a execução pelo upload permanece pendente.
+- A [documentação do gateway](https://docs.wokwi.com/guides/esp32-wifi#internet-access) lista o gateway público como disponível para todos. Nenhuma execução do LAB06 com o túnel real foi realizada nesta etapa. A 08.6 depende da validação experimental no plano gratuito e da aprovação do usuário.

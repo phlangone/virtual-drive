@@ -11,12 +11,12 @@ Utilize o executável da release, não a aplicação iniciada pelo Python. Não 
 | 03 | [Modbus RTU via USB/UART](03-modbus-rtu-usb/README.md) | Aprovado; observação de falha registrada |
 | 04 | [Modbus RTU via RS485](04-modbus-rtu-rs485/README.md) | Roteiro preparado; aguardando hardware |
 | 05 | [Modbus TCP com ESP32 físico](05-modbus-tcp/README.md) | Aprovado pelo usuário |
-| 06 | Modbus TCP com Wokwi | Planejado |
+| 06 | [HTTPS com ESP32 no Wokwi Web gratuito](06-wokwi/README.md) | Implementado. Ensaio experimental pendente |
 | 07 | Falhas de comunicação | Planejado |
 
 ## Biblioteca dos exemplos ESP32
 
-Adotar `modbus-esp8266` (Alexander Emelianov), versão de referência 4.1.0, nos exemplos Modbus RTU e TCP. A biblioteca é distribuída pelo Gerenciador de Bibliotecas do Arduino. A integração com Wokwi será validada no LAB06; a conectividade com o simulador local é um requisito separado da disponibilidade da biblioteca.
+Adotar `modbus-esp8266` (Alexander Emelianov), versão de referência 4.1.0, nos exemplos Modbus RTU e TCP. A biblioteca é distribuída pelo Gerenciador de Bibliotecas do Arduino. O LAB06 usa VirtualDriveClient para HTTPS. O Bridge traduz as operações para Modbus TCP local.
 
 ## Método
 
