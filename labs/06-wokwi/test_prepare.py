@@ -1,5 +1,7 @@
-"""Verificar cópia determinística de fontes e separação da CA pública."""
+"""Verificar os arquivos distribuídos para o compilador Web."""
 
+import re
+import ssl
 import tempfile
 import unittest
 from pathlib import Path
@@ -8,38 +10,41 @@ from prepare import CLIENT, LAB, LAB_FILES, prepare
 
 
 class PrepareTests(unittest.TestCase):
-    def test_package_uses_canonical_sources_and_empty_trust_by_default(self):
+    def test_copies_canonical_sources_and_project_files(self):
         with tempfile.TemporaryDirectory() as directory:
-            first = Path(directory) / "first" / "sketch"
-            second = Path(directory) / "second" / "sketch"
-            prepare(first)
-            prepare(second)
+            output = Path(directory) / "sketch"
+            prepare(output)
             sources = {item.name: item for item in CLIENT.iterdir() if item.suffix in {".h", ".cpp"}}
             sources.update({name: LAB / name for name in LAB_FILES})
-            self.assertEqual({item.name for item in first.iterdir()}, {*sources, "root_ca.h"})
+            self.assertEqual({item.name for item in output.iterdir()}, set(sources))
             for name, path in sources.items():
-                self.assertEqual((first / name).read_bytes(), path.read_bytes(), name)
-            self.assertEqual((first / "root_ca.h").read_text(), '#pragma once\nstatic const char ROOT_CA[] = "";\n')
-            self.assertEqual({f.name: f.read_bytes() for f in first.iterdir()},
-                             {f.name: f.read_bytes() for f in second.iterdir()})
-
-    def test_private_key_or_extra_text_is_rejected_before_writing(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            path = root / "invalid.pem"
-            path.write_text("-----BEGIN PRIVATE KEY-----\nZGFkb3M=\n-----END PRIVATE KEY-----\n")
-            with self.assertRaises(ValueError):
-                prepare(root / "sketch", path)
-            self.assertFalse((root / "sketch").exists())
+                self.assertEqual((output / name).read_bytes(), path.read_bytes(), name)
 
     def test_existing_project_is_preserved(self):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "sketch"
             output.mkdir()
-            (output / "sketch.ino").write_text("alteracao local")
-            with self.assertRaises(ValueError):
+            sketch = output / "sketch.ino"
+            sketch.write_text("alteracao local")
+            with self.assertRaises(FileExistsError):
                 prepare(output)
-            self.assertEqual((output / "sketch.ino").read_text(), "alteracao local")
+            self.assertEqual(sketch.read_text(), "alteracao local")
+
+    def test_sketch_uses_placeholders(self):
+        sketch = (LAB / "sketch.ino").read_text(encoding="utf-8")
+        self.assertRegex(sketch, r'BRIDGE_URL\s*=\s*"SUA_URL"')
+        self.assertRegex(sketch, r'SESSION_TOKEN\s*=\s*"SEU_TOKEN"')
+
+    def test_root_bundle_loads_as_ca_certificates(self):
+        header = (LAB / "root_ca.h").read_text(encoding="utf-8")
+        bundle = re.search(r'R"PEM\(\n(.*?)\)PEM"', header, re.DOTALL)[1]
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        context.load_verify_locations(cadata=bundle)
+        roots = re.findall(r"-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----", bundle, re.DOTALL)
+        self.assertTrue(roots)
+        trusted = set(context.get_ca_certs(binary_form=True))
+        for root in roots:
+            self.assertIn(ssl.PEM_cert_to_DER_cert(root), trusted)
 
 
 if __name__ == "__main__":

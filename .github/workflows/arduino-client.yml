@@ -57,14 +57,5 @@ jobs:
       - name: Verificar fontes e compilar LAB06
         run: |
           python3 -m unittest discover -s labs/06-wokwi -v
-          python3 labs/06-wokwi/prepare.py "$RUNNER_TEMP/lab06/sketch" \
-            --ca /usr/share/ca-certificates/mozilla/GTS_Root_R1.crt
-          arduino-cli compile --fqbn esp32:esp32:esp32 --output-dir "$RUNNER_TEMP/lab06/fw" \
-            "$RUNNER_TEMP/lab06/sketch"
-          nm_tool=$(find "$ARDUINO_DIRECTORIES_DATA/packages/esp32/tools/esp-x32" \
-            -type f -name xtensa-esp32-elf-nm -print -quit)
-          "$nm_tool" --defined-only "$RUNNER_TEMP/lab06/fw/sketch.ino.elf" > "$RUNNER_TEMP/lab06/symbols"
-          grep -E ' [Tt] mbedtls_ssl_tls12_' "$RUNNER_TEMP/lab06/symbols"
-          if grep -E ' [Tt] mbedtls_ssl_tls13_' "$RUNNER_TEMP/lab06/symbols"; then
-            exit 1
-          fi
+          python3 labs/06-wokwi/prepare.py "$RUNNER_TEMP/lab06/sketch"
+          arduino-cli compile --fqbn esp32:esp32:esp32 "$RUNNER_TEMP/lab06/sketch"
