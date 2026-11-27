@@ -38,16 +38,12 @@ jobs:
           printf 'ARDUINO_DIRECTORIES_USER=%s\n' "$ARDUINO_DIRECTORIES_USER" >> "$GITHUB_ENV"
           arduino-cli core update-index --additional-urls "$ESP32_INDEX"
           arduino-cli lib install ArduinoJson@6.21.6
-      - name: Testar o cliente com rede simulada no host
-        run: |
-          g++ -std=c++17 -Wall -Wextra -Werror -pedantic \
-            -I "$CLIENT_DIR/src" -I "$CLIENT_DIR/tests/fake_esp32" \
-            -isystem "$ARDUINO_DIRECTORIES_USER/libraries/ArduinoJson/src" \
-            "$CLIENT_DIR"/src/*.cpp "$CLIENT_DIR/tests/test_client.cpp" \
-            -o "$RUNNER_TEMP/test-client"
-          "$RUNNER_TEMP/test-client"
       - name: Instalar o core ESP32
         run: arduino-cli core install esp32:esp32@3.3.13 --additional-urls "$ESP32_INDEX"
+      - name: Testar HTTPClient e VirtualDriveClient com socket simulado
+        run: |
+          bash "$CLIENT_DIR/tests/run-host.sh" "$ARDUINO_DIRECTORIES_DATA/packages/esp32/hardware/esp32/3.3.13" \
+            "$ARDUINO_DIRECTORIES_USER/libraries/ArduinoJson/src"
       - name: Compilar BasicRead e DriveCycle
         run: |
           for sketch in BasicRead DriveCycle; do

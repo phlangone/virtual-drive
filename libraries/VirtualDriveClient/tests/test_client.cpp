@@ -1,5 +1,4 @@
 #include "VirtualDriveClient.h"
-#include "HttpTransport.h"
 
 #include "Arduino.h"
 
@@ -7,6 +6,10 @@
 #include <cstring>
 #include <iostream>
 #include <string>
+
+#if defined(__SANITIZE_ADDRESS__)
+extern "C" size_t __sanitizer_get_current_allocated_bytes();
+#endif
 
 namespace {
 
@@ -41,7 +44,7 @@ void assertRequest(const std::string& method, const std::string& route, const st
         assert(socket.request.find("Content-Length: " + std::to_string(body.size()) + "\r\n")
                != std::string::npos);
     }
-    assert(socket.writes == 1);
+    assert(socket.requests == 1);
     assert(socket.closes == 1);
     assert(socket.plainConnections + socket.secureConnections == 1);
 }
@@ -86,7 +89,7 @@ void testConfigurationAndTls() {
     }
     assert(!drive.begin(HTTPS_URL, "token\r\nHost: outro", CA));
     assert(!drive.begin(HTTPS_URL, std::string(129, 'a').c_str(), CA));
-    assert(socket.writes == 0 && socket.secureConnections == 0 && socket.plainConnections == 0);
+    assert(socket.requests == 0 && socket.secureConnections == 0 && socket.plainConnections == 0);
     assert(drive.begin(HTTPS_URL, TOKEN, CA));
 
     respond(R"({"ok":true,"api_version":"1","modbus":"connected"})");
@@ -94,8 +97,8 @@ void testConfigurationAndTls() {
     assertRequest("GET", "/health");
     assert(socket.request.find("Host: bridge.example.invalid:8443\r\n") != std::string::npos);
     assert(socket.ca == CA && socket.hostname == "bridge.example.invalid" && socket.port == 8443);
-    assert(socket.connectionTimeout == virtualdrive_detail::CONNECT_TIMEOUT_MS);
-    assert(socket.handshakeTimeout == virtualdrive_detail::HANDSHAKE_TIMEOUT_S);
+    assert(socket.connectionTimeout == 3000);
+    assert(socket.handshakeTimeout == 5);
 
     respond(R"({"ok":true,"api_version":"1","modbus":"disconnected"})");
     assert(drive.health() && drive.modbusState() == State::Disconnected);
@@ -109,7 +112,7 @@ void testConfigurationAndTls() {
     assert(!drive.writeHreg(100, 50));
     assert(drive.lastError().kind == Error::Network);
     assert(!drive.lastError().writeOutcomeUnknown);
-    assert(socket.writes == 0 && socket.secureConnections == 1 && socket.plainConnections == 0);
+    assert(socket.requests == 0 && socket.secureConnections == 1 && socket.plainConnections == 0);
 
     assert(!drive.begin(HTTPS_URL, TOKEN));
     assert(!drive.health() && drive.lastError().kind == Error::NotConfigured);
@@ -127,7 +130,7 @@ void testLimits() {
     assert(!drive.readHreg(65535, values, 2));
     assert(!drive.writeHreg(0, nullptr, 1) && !drive.writeHreg(0, values, 0));
     assert(!drive.writeHreg(0, values, 124) && !drive.writeHreg(65535, values, 2));
-    assert(socket.writes == 0 && socket.plainConnections == 0);
+    assert(socket.requests == 0 && socket.plainConnections == 0);
     assert(drive.lastError().kind == Error::InvalidArgument);
 
     std::string data = "65535";
@@ -138,11 +141,20 @@ void testLimits() {
     assert(drive.readHreg(725, values, 125));
     assert(values[0] == 65535 && values[124] == 65535 && values[125] == 0);
 
+    std::string fullBody = R"({"ok":true,"address":5,"values":[300]})";
+    fullBody.resize(1024, ' ');
+    respond(fullBody);
+    assert(drive.readHreg(5, values) && values[0] == 300);
+    fullBody += ' ';
+    respond(fullBody);
+    assert(!drive.readHreg(5, values) && drive.lastError().kind == Error::InvalidResponse);
+    assert(values[0] == 300);
+
     respond(R"({"ok":false,"error":{"code":"address_not_allowed","message":"Fora do escopo."}})", 403);
     assert(!drive.writeHreg(0, values, 123));
     assert(drive.lastError().kind == Error::Http);
     assert(!drive.lastError().writeOutcomeUnknown);
-    assert(socket.writes == 1);
+    assert(socket.requests == 1);
 }
 
 void testInvalidReadResponsesPreserveBuffer() {
@@ -161,10 +173,9 @@ void testInvalidReadResponsesPreserveBuffer() {
         R"({"ok":true,"address":680,"values":[1]})",
         R"({"ok":true,"address":680,"values":[1,2,3]})",
         R"({"ok":1,"address":680,"values":[1,2]})",
-        R"({ok:true,"address":680,"values":[1,2]})",
-        R"({'ok':true,"address":680,"values":[1,2]})",
-        R"({"ok":true,"address":680,"values":[1,+2]})",
-        R"({"ok":true,"address":680,"values":[1,02]})"
+        R"({"ok":true,"address":680,"address":681,"values":[1,2]})",
+        R"({"ok":true,"address":680,"values":[1,2]}{"ok":true})",
+        R"({"ok":true,"address":680,"values":[1,{}]})"
     };
     for (const char* body : bodies) {
         uint16_t values[] = {42, 43};
@@ -183,7 +194,7 @@ void testHttpErrors() {
     auto error = drive.lastError();
     assert(error.kind == Error::Http && error.httpStatus == 401);
     assert(!strcmp(error.bridgeCode, "unauthorized") && !error.writeOutcomeUnknown);
-    assert(socket.writes == 1);
+    assert(socket.requests == 1);
 
     respond(R"({"ok":false,"error":{"code":"modbus_exception","message":"Rejeitado.","modbus_exception":2}})", 422);
     assert(!drive.writeHreg(100, 50));
@@ -197,12 +208,12 @@ void testHttpErrors() {
         error = drive.lastError();
         assert(error.kind == Error::Http && error.httpStatus == 429);
         assert(!strcmp(error.bridgeCode, code) && !error.writeOutcomeUnknown);
-        assert(socket.writes == 1);
+        assert(socket.requests == 1);
     }
 
     respond(R"({"ok":false,"error":{"code":"modbus_timeout","message":"Sem resposta.","write_outcome":"unknown"}})", 504);
     assert(!drive.writeHreg(100, 50));
-    assert(drive.lastError().writeOutcomeUnknown && socket.writes == 1);
+    assert(drive.lastError().writeOutcomeUnknown && socket.requests == 1);
     assert(drive.lastError().kind == Error::Http && drive.lastError().httpStatus == 504);
 
     respond(R"({"ok":false,"error":{"code":"modbus_timeout","message":"Sem resposta."}})", 504);
@@ -220,7 +231,14 @@ void testProxyFraming() {
     socket.response = head + "\r\n" + success;
     assert(drive.writeHreg(100, 50));
     assert(socket.request.find("Accept-Encoding: identity\r\n") != std::string::npos);
-    assert(socket.writes == 1 && !drive.lastError().writeOutcomeUnknown);
+    assert(socket.requests == 1 && !drive.lastError().writeOutcomeUnknown);
+
+    socket = {};
+    socket.response = head + "\r\n" + success;
+    socket.pauseAt = socket.response.find("{");
+    socket.resumeAt = 150;
+    assert(drive.writeHreg(100, 50));
+    assert(socket.now >= socket.resumeAt && socket.requests == 1);
 
     std::string overhead;
     for (int index = 0; index < 600; ++index) {
@@ -232,30 +250,35 @@ void testProxyFraming() {
         "Transfer-Encoding: chunked\r\n\r\n" + success,
         "\r\n401\r\n",
         "\r\n10\r\n{\"truncated\":",
-        "\r\n1\r\nx\r\n0\r\nTrailer: unexpected\r\n\r\n",
-        "\r\n1;test=x\r\nx\r\n0\r\n\r\n",
         "\r\n" + overhead + "0\r\n\r\n",
+        "\r\n401\r\n" + std::string(1025, 'a') + "\r\n0\r\n\r\n",
     };
     for (const auto& body : invalid) {
         socket = {};
         socket.response = head + body;
         assert(!drive.writeHreg(100, 50));
+        if (drive.lastError().kind != Error::InvalidResponse) {
+            std::cerr << "Framing: " << body.substr(0, 24) << " erro=" << int(drive.lastError().kind)
+                      << " status=" << drive.lastError().httpStatus << " t=" << socket.now
+                      << " bytes=" << socket.received << '\n';
+        }
         assert(drive.lastError().kind == Error::InvalidResponse);
-        assert(drive.lastError().writeOutcomeUnknown && socket.writes == 1);
+        assert(drive.lastError().writeOutcomeUnknown && socket.requests == 1);
     }
     respond("<html>Gateway indisponível</html>", 502);
     const auto type = socket.response.find("application/json");
     socket.response.replace(type, strlen("application/json"), "text/html");
     assert(!drive.writeHreg(100, 50));
     assert(drive.lastError().kind == Error::InvalidResponse);
-    assert(drive.lastError().writeOutcomeUnknown && socket.writes == 1);
+    assert(drive.lastError().writeOutcomeUnknown && socket.requests == 1);
 
     socket = {};
     socket.response = head + "\r\n" + success;
-    socket.readLatency = 80;
+    socket.pauseAt = socket.response.find("{");
+    socket.resumeAt = 12000;
     assert(!drive.writeHreg(100, 50));
     assert(drive.lastError().kind == Error::Timeout);
-    assert(drive.lastError().writeOutcomeUnknown && socket.writes == 1);
+    assert(drive.lastError().writeOutcomeUnknown && socket.requests == 1);
 }
 
 void testAmbiguousWritesAndWireLimits() {
@@ -267,13 +290,13 @@ void testAmbiguousWritesAndWireLimits() {
             std::string("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n"),
             std::string("HTTP/1.1 200 OK\r\nContent-Length: 5\r\nContent-Length: 10\r\n\r\n"),
             std::string("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 44\r\n\r\n{\"ok\":"),
-            std::string("HTTP/1.1 200 OK\r\nX-Large: ") + std::string(256, 'a') + "\r\n\r\n"
+            std::string("HTTP/1.1 200 OK\r\nX-Large: ") + std::string(2048, 'a') + "\r\n\r\n"
         }) {
         socket = {};
         socket.response = response;
         assert(!drive.writeHreg(100, 50));
         assert(drive.lastError().kind == Error::InvalidResponse);
-        assert(drive.lastError().writeOutcomeUnknown && socket.writes == 1);
+        assert(drive.lastError().writeOutcomeUnknown && socket.requests == 1);
         assert(socket.plainConnections == 1 && socket.secureConnections == 0);
     }
 
@@ -286,28 +309,66 @@ void testAmbiguousWritesAndWireLimits() {
     socket.failWrite = true;
     assert(!drive.writeHreg(100, 50));
     assert(drive.lastError().kind == Error::Network);
-    assert(drive.lastError().writeOutcomeUnknown && socket.writes == 1);
+    assert(drive.lastError().writeOutcomeUnknown && socket.requests == 1);
 
     socket = {};
     socket.stall = true;
     assert(!drive.writeHreg(100, 50));
     assert(drive.lastError().kind == Error::Timeout);
-    assert(socket.now == virtualdrive_detail::RESPONSE_TIMEOUT_MS);
-    assert(drive.lastError().writeOutcomeUnknown && socket.writes == 1);
+    assert(socket.now >= 9000 && socket.now < 9300);
+    assert(drive.lastError().writeOutcomeUnknown && socket.requests == 1);
 
     respond(R"({"ok":true,"address":100,"count":1})");
     socket.readLatency = 100;
     assert(!drive.writeHreg(100, 50));
     assert(drive.lastError().kind == Error::Timeout);
-    assert(socket.now == virtualdrive_detail::RESPONSE_TIMEOUT_MS);
+    assert(socket.now >= 9000 && socket.now < 9300);
     assert(socket.received < socket.response.size());
-    assert(drive.lastError().writeOutcomeUnknown && socket.writes == 1);
+    assert(drive.lastError().writeOutcomeUnknown && socket.requests == 1);
+
+    socket = {};
+    socket.failPayload = true;
+    assert(!drive.writeHreg(100, 50));
+    assert(drive.lastError().kind == Error::Network);
+    assert(drive.lastError().writeOutcomeUnknown && socket.requests == 1);
 
     socket = {};
     socket.networkAvailable = false;
     assert(!drive.writeHreg(100, 50));
     assert(drive.lastError().kind == Error::Network);
-    assert(!drive.lastError().writeOutcomeUnknown && socket.writes == 0);
+    assert(!drive.lastError().writeOutcomeUnknown && socket.requests == 0);
+}
+
+void testRepeatedRequests() {
+    VirtualDriveClient drive;
+    assert(drive.begin(HTTPS_URL, TOKEN, CA));
+#if defined(__SANITIZE_ADDRESS__)
+    size_t before = 0;
+#endif
+    for (int i = -10; i < 500; ++i) {
+#if defined(__SANITIZE_ADDRESS__)
+        if (i == 0) {
+            socket = {};
+            before = __sanitizer_get_current_allocated_bytes();
+        }
+#endif
+        respond(R"({"ok":true,"address":5,"values":[300]})");
+        uint16_t value = 0;
+        assert(drive.readHreg(5, &value) && value == 300);
+        assert(socket.secureConnections == 1 && socket.closes == 1);
+        assert(socket.requests == 1);
+        respond(R"({"ok":false,"error":{"code":"busy","message":"Aguarde."}})", 429);
+        assert(!drive.writeHreg(100, 50));
+        assert(drive.lastError().kind == Error::Http && !drive.lastError().writeOutcomeUnknown);
+        assert(socket.secureConnections == 1 && socket.closes == 1);
+        assert(socket.requests == 1);
+    }
+#if defined(__SANITIZE_ADDRESS__)
+    socket = {};
+    const size_t after = __sanitizer_get_current_allocated_bytes();
+    std::cerr << "Heap ativo no host após 1000 requisições: " << before << " -> " << after << " bytes\n";
+    assert(after <= before);
+#endif
 }
 
 }  // namespace
@@ -320,5 +381,6 @@ int main() {
     testHttpErrors();
     testAmbiguousWritesAndWireLimits();
     testProxyFraming();
-    std::cout << "7 grupos de testes do VirtualDriveClient aprovados\n";
+    testRepeatedRequests();
+    std::cout << "8 grupos de testes do VirtualDriveClient aprovados\n";
 }

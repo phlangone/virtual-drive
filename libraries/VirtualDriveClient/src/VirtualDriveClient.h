@@ -47,7 +47,7 @@ private:
     enum class Operation { Health, Read, Write, WriteMultiple };
 
     bool request(Operation operation, uint16_t address, uint16_t count,
-                 const char* body, uint16_t* output);
+                 const uint16_t* input, uint16_t* output);
     bool fail(Error error);
     void clearSession();
 
