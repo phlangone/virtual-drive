@@ -57,7 +57,8 @@ jobs:
       - name: Verificar fontes e compilar LAB06
         run: |
           python3 -m unittest discover -s labs/06-wokwi -v
-          python3 labs/06-wokwi/prepare.py "$RUNNER_TEMP/lab06/sketch"
+          python3 labs/06-wokwi/prepare.py "$RUNNER_TEMP/lab06/sketch" \
+            --ca /usr/share/ca-certificates/mozilla/GTS_Root_R1.crt
           arduino-cli compile --fqbn esp32:esp32:esp32 --output-dir "$RUNNER_TEMP/lab06/fw" \
             "$RUNNER_TEMP/lab06/sketch"
           nm_tool=$(find "$ARDUINO_DIRECTORIES_DATA/packages/esp32/tools/esp-x32" \

@@ -39,13 +39,15 @@ O preparo copia os `.cpp/.h` da biblioteca canônica para a mesma pasta de `sket
 
 ## 2. Usar o navegador
 
-1. **Fontes editáveis.** Abra um projeto Arduino ESP32 clássico no Wokwi Web. Leve `sketch.ino`, `diagram.json`, `libraries.txt`, `root_ca.h`, `tls_policy.h` e todos os `.cpp/.h` gerados para abas do projeto. Use **New File** no menu de arquivos para criar as abas individuais. `libraries.txt` instala somente ArduinoJson. A biblioteca VirtualDriveClient é compilada como parte do sketch. Inicie o build Web e continue somente se a política passar e o banner informar a revisão do SDK esperada. O compilador Web e a compilação de todas essas abas ainda precisam ser confirmados no plano gratuito.
+**Para o ensaio atual, use o firmware local.** O diagnóstico em duas abas rodou sem login, mas o compilador Web reportou Arduino ESP32 3.3.12, ESP-IDF 5.5.5 e Mbed TLS 3.6.6. Essa combinação não atende à política do LAB06.
+
+1. **Fontes editáveis.** Abra um projeto Arduino ESP32 clássico no Wokwi Web. Leve `sketch.ino`, `diagram.json`, `libraries.txt`, `root_ca.h`, `tls_policy.h` e todos os `.cpp/.h` gerados para abas do projeto. Use **New File** no menu de arquivos para criar as abas individuais. `libraries.txt` instala somente ArduinoJson. A biblioteca VirtualDriveClient é compilada como parte do sketch. Inicie o build Web e continue somente se a política passar e o banner informar a revisão do SDK esperada. A compilação Web foi confirmada para um sketch de diagnóstico com um arquivo C++ separado. A compilação de todas as abas do LAB06 com o SDK exigido continua pendente.
 2. **Firmware local.** Se o editor ou o SDK Web impedir a primeira opção, abra o [modelo oficial de firmware ESP32](https://wokwi.com/projects/305457271083631168). Use **F1 → Upload Firmware and Start Simulation** e selecione `sketch.ino.bin` gerado no passo 1. A opção do menu e o acionamento do seletor foram observados sem login. O navegador remoto não conseguiu anexar o binário ao seletor, portanto o boot pelo upload precisa ser confirmado no ensaio pelo usuário. Esse caminho usa o SDK local, e editar uma aba só surte efeito após recompilar e recarregar o binário.
-3. No Monitor Serial a **115200**, procure o banner `Arduino 3.3.13 | ESP-IDF v5.5.6-436-ga45de8ccca1 | Mbed TLS 3.6.7 | TLS 1.2`. O firmware exige IP `10.10.0.2` do gateway público e relógio sincronizado antes do prompt de URL. Se usar firmware local, envie a linha com LF. O modelo pode ser usado sem salvar ou publicar o projeto.
+3. No Monitor Serial a **115200**, procure o banner `Arduino 3.3.13 | ESP-IDF v5.5.6-436-ga45de8ccca1 | Mbed TLS 3.6.7 | TLS 1.2`. O firmware exige IP `10.10.0.2` do gateway público e relógio sincronizado antes do prompt de URL. Se usar firmware local, envie a linha com LF. No diagnóstico sem login, o modelo compilou e simulou sem salvar o projeto.
 
 ## 3. Ensaio com a beta.1
 
-1. Com o motor parado, aplique **Pronto para TCP** na beta.1 e inicie Modbus em `127.0.0.1:1502`, Unit ID 1. Confirme P0403 = 60 Hz, P0313 = 1 e P0806 = 5 s. Mantenha Diagnóstico e gráfico abertos. 
+1. Com o motor parado, aplique **Pronto para TCP** na beta.1 e inicie Modbus em `127.0.0.1:1502`, Unit ID 1. Confirme P0403 = 60 Hz, P0313 = 1 e P0806 = 5 s. Mantenha Diagnóstico e gráfico abertos.
 2. Aguarde o prompt de URL no Wokwi e inicie uma sessão de laboratório autorizada. Com o Bridge já instalado no ambiente virtual, use o comando abaixo. Se o binário oficial estiver fora do PATH, utilize `--cloudflared-path`, como no [roteiro da 08.4](../../docs/bridge/cloudflare-tunnel.md#8-ensaio-https-opcional-após-autorização-explícita).
 
    ```powershell
