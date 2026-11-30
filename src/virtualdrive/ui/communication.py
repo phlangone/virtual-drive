@@ -1,9 +1,11 @@
 """Configuração do servidor; a bancada expõe apenas ações de ciclo de vida."""
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QFormLayout, QGroupBox, QLabel,
-    QComboBox, QSpinBox, QLineEdit, QPushButton, QStackedWidget,
+    QComboBox, QSpinBox, QLineEdit, QPushButton, QStackedWidget, QScrollArea, QFrame,
 )
 from virtualdrive.protocols.rtu import available_ports, BAUD_RATES, BYTE_FORMATS
+
+from .external_integration import ExternalIntegration
 
 
 class Communication(QWidget):
@@ -13,7 +15,15 @@ class Communication(QWidget):
         self.t=window.t
         self._serial_model=None
         q=window.settings
-        v=QVBoxLayout(self)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        scroll = QScrollArea()
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setWidgetResizable(True)
+        content = QWidget()
+        scroll.setWidget(content)
+        outer.addWidget(scroll)
+        v=QVBoxLayout(content)
         group=QGroupBox(self.t("Connection settings","Configuração da conexão"))
         form=QFormLayout(group)
         self.mode=QComboBox()
@@ -88,6 +98,8 @@ class Communication(QWidget):
         self.state=QLabel()
         self.state.setWordWrap(True)
         v.addWidget(self.state)
+        self.external = ExternalIntegration(window)
+        v.addWidget(self.external)
         v.addStretch()
 
     def refresh_ports(self):
@@ -128,3 +140,4 @@ class Communication(QWidget):
         if s.restart_required:
             text+="\n"+self.t("Serial parameters changed; restart required.","Parâmetros seriais alterados; reinicialização necessária.")
         self.state.setText(text)
+        self.external.update_tcp(s)

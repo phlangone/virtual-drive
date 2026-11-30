@@ -7,11 +7,13 @@ from PySide6.QtWidgets import (
 )
 
 from virtualdrive import __version__
+from virtualdrive.bridge.status import BridgeState, BridgeStatus
 from .worker import Worker
 from .theme import apply_theme
 from .workspace import Workspace
 from .parameters import Parameters
 from .communication import Communication
+from .external_integration import ACTIVE, BUSY
 from .diagnostics import Diagnostics
 
 
@@ -23,6 +25,7 @@ class MainWindow(QMainWindow):
         self.dark = self.settings.value("ui/theme","light") == "dark"
         self.snapshot = None
         self.values = {}
+        self.bridge_status = BridgeStatus()
         self._closing = False
         self._closed = False
         self.setWindowTitle("VirtualDrive")
@@ -32,6 +35,7 @@ class MainWindow(QMainWindow):
         self.worker.snapshot.connect(self.update_snapshot)
         self.worker.error.connect(self.show_error)
         self.worker.closed.connect(self.worker_closed)
+        self.worker.bridge_changed.connect(self.update_bridge)
         apply_theme(QApplication.instance(),self.dark)
         self.build()
         geometry=self.settings.value("ui/geometry")
@@ -145,6 +149,9 @@ class MainWindow(QMainWindow):
         if new_pt==self.pt:
             return
         self.communication.save()
+        external_config = self.communication.external.config()
+        self.communication.external.url.clear()
+        self.communication.external.token.clear()
         serial=(self.communication.address.value(),self.communication.baud.currentIndex(),
                 self.communication.format.currentIndex())
         trend=(tuple(self.workspace.trend.points),self.workspace.period.currentIndex(),
@@ -155,6 +162,7 @@ class MainWindow(QMainWindow):
         self.pt=new_pt
         self.settings.setValue("ui/language","pt-BR" if self.pt else "en")
         self.build(active)
+        self.communication.external.set_config(external_config)
         self.communication.address.setValue(serial[0])
         self.communication.baud.setCurrentIndex(serial[1])
         self.communication.format.setCurrentIndex(serial[2])
@@ -194,6 +202,44 @@ class MainWindow(QMainWindow):
         self.communication.save()
         self.send("start",mode,cfg)
 
+    def start_bridge(self):
+        if self._closing or self.bridge_status.state in BUSY:
+            return
+        port, ttl, tunnel, binary = self.communication.external.config()
+        tcp = self.snapshot.tcp_endpoint if self.snapshot else None
+        if tcp is None or tcp.host != "127.0.0.1" or tcp.unit_id != 1 or tcp.paused:
+            self.update_bridge(BridgeStatus(BridgeState.FAILED, issue="modbus"))
+            return
+        if port == tcp.port:
+            self.update_bridge(BridgeStatus(BridgeState.FAILED, issue="same_port"))
+            return
+        if tunnel:
+            answer = QMessageBox.question(
+                self, self.t("Open public tunnel", "Abrir túnel público"),
+                self.t("The Bridge will be accessible from the internet to clients with the session token. Open the tunnel?",
+                       "O Bridge ficará acessível pela internet a clientes com o token da sessão. Abrir o túnel?"),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            if answer != QMessageBox.StandardButton.Yes:
+                return
+        self.update_bridge(BridgeStatus(BridgeState.STARTING))
+        self.send("bridge_start", port, ttl, tunnel, binary or None)
+
+    def stop_bridge(self):
+        if self.bridge_status.state not in ACTIVE | {BridgeState.STARTING}:
+            return
+        self.update_bridge(BridgeStatus(BridgeState.STOPPING))
+        self.send("bridge_stop")
+
+    def update_bridge(self, status):
+        if self._closing and status.state in ACTIVE | {BridgeState.STARTING}:
+            return
+        if self.bridge_status.state is BridgeState.STOPPING and status.state in ACTIVE | {BridgeState.STARTING}:
+            return
+        self.bridge_status = status
+        self.communication.external.refresh()
+
     def toggle_pause(self):
         if self.snapshot and self.snapshot.transport:
             self.send("pause",not self.snapshot.paused)
@@ -231,11 +277,13 @@ class MainWindow(QMainWindow):
         event.ignore()
         if not self._closing:
             self._closing=True
+            self.update_bridge(BridgeStatus(BridgeState.STOPPING))
             self.setEnabled(False)
             self.worker.shutdown()
 
     def worker_closed(self):
         self._closed=True
+        self.update_bridge(BridgeStatus())
         if self._closing:
             self.close()
         else:

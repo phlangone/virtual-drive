@@ -37,6 +37,10 @@ class TunnelState(Enum):
 class TunnelError(Exception):
     """Mensagem sanitizada para o operador."""
 
+    def __init__(self, message, code="tunnel"):
+        super().__init__(message)
+        self.code = code
+
 
 def check_default_config(home):
     paths = [home / name for name in (".cloudflared", ".cloudflare-warp", "cloudflare-warp")]
@@ -64,6 +68,7 @@ class QuickTunnel:
         self._task = None
         self.state = TunnelState.STOPPED
         self.reason = None
+        self.failure_code = "tunnel"
 
     def start(self, announce):
         """Iniciar a supervisão após o servidor HTTP local estar pronto."""
@@ -81,7 +86,7 @@ class QuickTunnel:
         env = {name: os.environ[name] for name in ENV_KEYS if name in os.environ}
         env["USERPROFILE" if os.name == "nt" else "HOME"] = directory
         options = (
-            {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt"
+            {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW} if os.name == "nt"
             else {"start_new_session": True}
         )
         return await self._spawn(
@@ -98,7 +103,7 @@ class QuickTunnel:
                 code = await process.wait() if not more else None
             version = VERSION_LINE.fullmatch(line.rstrip(b"\r\n"))
             if code != 0 or not version or version[1].decode("ascii") != CLOUDFLARED_VERSION:
-                raise TunnelError(f"Instale a versão de cloudflared verificada ({CLOUDFLARED_VERSION}).")
+                raise TunnelError(f"Instale a versão de cloudflared verificada ({CLOUDFLARED_VERSION}).", "cloudflared_version")
         finally:
             # A consulta de versão não inicia exposição.
             await self._stop(process)
@@ -108,7 +113,7 @@ class QuickTunnel:
             check_default_config(Path.home())
             candidate = self.binary or shutil.which("cloudflared")
             if not candidate:
-                raise TunnelError("cloudflared não encontrado. Instale o binário oficial ou informe --cloudflared-path.")
+                raise TunnelError("cloudflared não encontrado. Instale o binário oficial ou informe --cloudflared-path.", "cloudflared_missing")
             binary = Path(candidate).resolve(strict=True)
             if not stat.S_ISREG(binary.stat().st_mode) or (os.name == "nt" and binary.suffix.lower() != ".exe"):
                 raise TunnelError("Informe o caminho de um executável cloudflared oficial.")
@@ -135,8 +140,12 @@ class QuickTunnel:
                     await self._stop(process)
         except TunnelError as exc:
             self.reason = str(exc)
+            self.failure_code = exc.code
         except TimeoutError:
             self.reason = "Tempo limite ao iniciar ou encerrar o cloudflared."
+        except FileNotFoundError:
+            self.reason = "O executável cloudflared não está disponível."
+            self.failure_code = "cloudflared_missing"
         except (OSError, ValueError):
             self.reason = "Não foi possível executar ou ler a saída do cloudflared."
         finally:

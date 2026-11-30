@@ -6,11 +6,7 @@ from secrets import compare_digest, token_urlsafe
 from time import monotonic
 
 from .errors import BridgeError
-
-
-MIN_TTL = 10
-MAX_TTL = 28800
-DEFAULT_TTL = 7200
+from .status import DEFAULT_TTL, MAX_TTL, MIN_TTL
 
 
 class SessionState(Enum):
@@ -31,6 +27,10 @@ class SessionManager:
         self._state = SessionState.ACTIVE
         self._invalidated = asyncio.Event()
         self._delivered = False
+
+    @property
+    def deadline(self):
+        return self._deadline
 
     @property
     def state(self):
