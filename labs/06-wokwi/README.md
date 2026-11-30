@@ -1,12 +1,12 @@
 # LAB06 — HTTPS com ESP32 no Wokwi Web gratuito
 
-O mesmo ciclo do [LAB05](../05-modbus-tcp/README.md) roda no ESP32 simulado. O sketch usa a VirtualDriveClient para enviar HTTPS/JSON. A Cloudflare entrega as requisições ao Bridge, que as converte em Modbus TCP para a beta.1 no próprio PC.
+O mesmo ciclo do [LAB05](../05-modbus-tcp/README.md) roda no ESP32 simulado. O sketch usa a VirtualDriveClient para enviar HTTPS/JSON. A Cloudflare entrega as requisições ao Bridge, que as converte em Modbus TCP para o VirtualDrive no próprio PC.
 
 ```mermaid
 flowchart LR
     A["ESP32 no Wokwi"] -->|HTTPS| B["Cloudflare"]
     B -->|HTTP local| C["Bridge"]
-    C -->|Modbus TCP local| D["VirtualDrive beta.1"]
+    C -->|Modbus TCP local| D["VirtualDrive"]
 ```
 
 ## Montar o projeto no Wokwi
@@ -25,7 +25,7 @@ Se você já montou o LAB06, substitua o sketch e as duas abas da biblioteca pel
 
 ## Executar o ciclo
 
-1. Abra o VirtualDrive **v0.1.0-beta.1** com o motor parado. Aplique **Pronto para TCP** e inicie o servidor em `127.0.0.1:1502`, Unit ID 1. Confira P0403 = 60 Hz, P0313 = 1 e ajuste P0806 para 20 s como ponto de partida para o Wokwi. Abra o Diagnóstico e o gráfico. [Preparação da beta.1](../../docs/bridge/local-validation.md)
+1. Abra o VirtualDrive com o motor parado. Use o desktop da branch de desenvolvimento para iniciar o Bridge pela GUI ou a **v0.1.0-beta.1** publicada para seguir pela CLI. Aplique **Pronto para TCP** e inicie o servidor em `127.0.0.1:1502`, Unit ID 1. Confira P0403 = 60 Hz, P0313 = 1 e ajuste P0806 para 20 s como ponto de partida para o Wokwi. Abra o Diagnóstico e o gráfico. [Preparação da beta.1](../../docs/bridge/local-validation.md)
 2. Na versão de desenvolvimento com a [Etapa 08.6](../../docs/bridge/gui-integration.md), abra **Comunicação → Integração externa — Wokwi / IoT**, escolha **Cloudflare Quick Tunnel** e inicie a sessão. Copie a URL e o token ao aparecer **Túnel iniciado**. Confirme o alcance HTTPS pela primeira leitura no Wokwi. Na beta.1 publicada, use a alternativa pela CLI abaixo.
    
    Com o Bridge instalado e o executável oficial `cloudflared` no PATH, inicie a sessão no PowerShell 5.1 ou 7. A sessão de 15 min dá margem para a fila do Wokwi. Se o executável estiver fora do PATH, acrescente `--cloudflared-path` com o caminho do executável. [Instalação do Quick Tunnel](../../docs/bridge/cloudflare-tunnel.md)
