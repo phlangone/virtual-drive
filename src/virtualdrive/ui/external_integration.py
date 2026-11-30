@@ -77,7 +77,7 @@ class ExternalIntegration(QGroupBox):
         form.addRow(self.t("Mode", "Modo"), self.mode)
         self.binary = QLineEdit()
         self.binary.setReadOnly(True)
-        self.binary.setPlaceholderText(self.t("Search on PATH", "Procurar no PATH"))
+        self.binary.setPlaceholderText(self.t("Automatic detection", "Detecção automática"))
         self.browse = QPushButton(self.t("Choose…", "Selecionar…"))
         self.browse.clicked.connect(self.choose_binary)
         binary_row = QHBoxLayout()

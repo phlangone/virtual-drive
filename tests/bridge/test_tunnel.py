@@ -272,3 +272,15 @@ def test_revoked_session_never_spawns():
         assert not child.calls and supervisor.state is tunnel.TunnelState.STOPPED
 
     asyncio.run(scenario())
+
+
+def test_portable_cloudflared_resolves_relative_to_launcher(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+
+    root = tmp_path / "pasta extraída"
+    launcher = root / "VirtualDrive.exe"
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(tunnel, "sys", SimpleNamespace(platform="win32", frozen=True, executable=str(launcher)))
+    assert tunnel.bundled_cloudflared() == root / "tools" / "cloudflared.exe"
+    monkeypatch.setattr(tunnel.sys, "frozen", False)
+    assert tunnel.bundled_cloudflared() is None

@@ -6,6 +6,7 @@ import re
 import shutil
 import stat
 import subprocess
+import sys
 import tempfile
 from enum import Enum
 from pathlib import Path
@@ -40,6 +41,13 @@ class TunnelError(Exception):
     def __init__(self, message, code="tunnel"):
         super().__init__(message)
         self.code = code
+
+
+def bundled_cloudflared():
+    """Localizar o executável portátil relativo ao launcher, sem usar o CWD."""
+    if sys.platform == "win32" and getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent / "tools" / "cloudflared.exe"
+    return None
 
 
 def check_default_config(home):
@@ -111,7 +119,7 @@ class QuickTunnel:
     async def _run(self, announce):
         try:
             check_default_config(Path.home())
-            candidate = self.binary or shutil.which("cloudflared")
+            candidate = self.binary or bundled_cloudflared() or shutil.which("cloudflared")
             if not candidate:
                 raise TunnelError("cloudflared não encontrado. Instale o binário oficial ou informe --cloudflared-path.", "cloudflared_missing")
             binary = Path(candidate).resolve(strict=True)
