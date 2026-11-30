@@ -14,8 +14,8 @@
 3. Clique em **Start Simulation** no Wokwi. A primeira requisição autenticada confirma se o HTTPS está acessível. Acompanhe o ciclo pelo Serial e pelo Diagnóstico do VirtualDrive.
 4. Clique em **Encerrar sessão** ao terminar. A sessão expira automaticamente e também termina se o Modbus parar ou se a aplicação for fechada.
 
-O [roteiro do LAB06](https://github.com/phlangone/virtual-drive/blob/feature/wokwi-bridge/labs/06-wokwi/README.md) contém a montagem do sketch e os valores esperados. O modo **Somente local** permite testar o Bridge em loopback sem internet. O modo Quick Tunnel precisa de conectividade com a Cloudflare.
+O [roteiro do LAB06](https://github.com/phlangone/virtual-drive/tree/main/labs/06-wokwi) contém a montagem do sketch e os valores esperados. O modo **Somente local** permite testar o Bridge em loopback sem internet. O modo Quick Tunnel precisa de conectividade com a Cloudflare.
 
-A validação de certificados no Wokwi permanece em investigação. O modo educacional do sketch requer ativação explícita e permite interceptação do token e falsificação do servidor. Use dados fictícios do simulador e credenciais descartáveis de uma sessão curta.
+A validação de certificados no Wokwi permanece em investigação. Caso o handshake falhe, o LAB06 permite ativar explicitamente o modo educacional e permite interceptação do token e falsificação do servidor. Use dados fictícios do simulador e credenciais descartáveis de uma sessão curta.
 
 O pacote é portátil e não é assinado digitalmente. Consulte `THIRD_PARTY_NOTICES.md` para a revisão de terceiros. [Feedback](https://github.com/phlangone/virtual-drive/issues)

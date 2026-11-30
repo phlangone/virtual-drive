@@ -1,15 +1,8 @@
-# Interface gráfica
+# Manual do usuário
 
-**Etapas 05 e 08.6** — Bancada virtual e integração externa
+## Instalação
 
-Instalar e executar a GUI desktop (Python 3.11 ou superior):
-
-```powershell
-.\.venv\Scripts\python.exe -m pip install -e ".[dev,gui]"
-.\.venv\Scripts\python.exe -m virtualdrive.app
-```
-
-A CLI `virtualdrive` permanece inalterada; `virtualdrive-gui` é um ponto de entrada adicional. PySide6 6.8.3 está fixado como dependência opcional.
+Baixe a [release Windows x64](https://github.com/phlangone/virtual-drive/releases), verifique o SHA-256 e extraia todo o ZIP. Execute VirtualDrive.exe sem mover o arquivo isoladamente. Preserve as pastas que acompanham o executável. O pacote não exige Python e não é assinado digitalmente. Não desative as proteções do Windows.
 
 ## Bancada
 
@@ -32,18 +25,18 @@ Modo remoto fixo; não exige servidor Modbus. DI1 gira/para, DI2 sentido (ON hor
 
 Preferências, geometria e escolhas de conexão persistem via Qt QSettings. Parâmetros e telemetria permanecem na sessão; importação/exportação persistente e decodificação exaustiva adiadas. Nomes dos parâmetros e opções suportadas são bilíngues; notas do catálogo e referências são apresentadas em português, independentemente do idioma selecionado. Mensagens de exceções de baixo nível podem permanecer em inglês.
 
-## Integração externa — Wokwi / IoT
+## Comunicação e integração externa
 
-A tela Comunicação oferece um Bridge HTTP local e um modo Quick Tunnel. A sessão exige Modbus TCP ativo em `127.0.0.1`, Unit ID 1. A porta HTTP padrão é 8080 e a duração padrão é duas horas. No modo público, confirme o aviso e selecione o executável cloudflared se ele estiver fora do PATH.
+Em Preferências, aplique **Pronto para RTU** ou **Pronto para TCP**, com o motor e o servidor parados. Configure o transporte em Comunicação e clique em **Iniciar servidor**. Apenas um transporte Modbus pode estar ativo por vez. Use os roteiros [RTU](rtu-lab.md) e [TCP](tcp-transport.md) para detalhes de configuração.
 
-A seção apresenta o prazo da sessão e permite copiar URL e token temporários. A URL do túnel vem acompanhada do estado de alcance HTTPS ainda não verificado. Instale o extra `bridge` em conjunto com `gui` para habilitar o gerenciamento. [Instalação, ciclo de vida e validação manual](bridge/gui-integration.md)
+Para Wokwi, a partir da beta.2, use TCP em 127.0.0.1, Unit ID 1 e uma porta livre (por exemplo 1502). Em **Integração externa — Wokwi / IoT**, selecione o modo local ou Quick Tunnel, escolha a duração e inicie a sessão. A URL e o token são temporários. Consulte o [guia do Bridge](bridge/README.md) e o [LAB06](../labs/06-wokwi/README.md).
 
-## Concorrência
+## Limitações
 
-Qt manipula widgets na thread principal. Uma thread dedicada com asyncio executa Session, DriveModel, adaptadores e relógio ocioso. Sinais Qt enfileirados carregam snapshots imutáveis; comandos são enfileirados para o proprietário, sem mutação direta do armazenamento pelos widgets. Encerramento revoga a sessão externa, aguarda o fechamento do Bridge e do túnel e então fecha o transporte ativo. Nenhuma configuração da rede é alterada.
+O simulador representa um subconjunto do CFW500 com modelo escalar aproximado de motor. Não implementa controle vetorial, PWM de potência, PID, PROFIBUS, PROFINET, EtherNet/IP ou funções de segurança. Não altera IP, DHCP, gateway, roteamento ou firewall do computador. Modbus TCP não tem autenticação própria; não o exponha à internet.
 
-## Validação
+A equivalência com equipamento físico não está demonstrada. Consulte [parâmetros](parameter-specification.md), [modelo comportamental](behavioral-model.md) e [laboratórios](../labs/README.md).
 
-CI instala extras da GUI e executa testes existentes de protocolo/modelo, integração da sessão e testes básicos Qt em modo offscreen no Windows e Ubuntu. Testes offscreen verificam navegação, ações, tema, idioma e encerramento da thread; aceitação visual em tela real 1366×768, acessibilidade, hardware e empacotamento permanecem pendentes.
+## Referências
 
-[Arquitetura](architecture.md) · [Guia de desenvolvimento](development.md)
+Manuais WEG: programação CFW500 V3.9X (10006739493/09, maio de 2024), Modbus RTU (10001316347/03, março de 2022) e Ethernet (10003256298/03, junho de 2025). Os manuais não são redistribuídos sob a licença do projeto.

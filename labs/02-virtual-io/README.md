@@ -1,6 +1,5 @@
 # Laboratório 02 — Entradas e saídas virtuais
 
-**Versão:** v0.1.0-beta.1 · **Estado:** validação confirmada pelo usuário  
 **Duração estimada:** 15–20 minutos.
 
 ## Objetivo
@@ -9,7 +8,7 @@ Comandar o inversor pelos terminais digitais e analógicos, interpretar palavras
 
 ## Preparação
 
-Execute o [VirtualDrive beta.1](https://github.com/phlangone/virtual-drive/releases/tag/v0.1.0-beta.1). Com motor e servidor parados, aplique **Pronto para DIO/AIO** em Preferências. Volte à Bancada e confirme REM, entradas inativas, carga de 50%, alimentação de 220 V e saída de frequência zero. A IHM não deve permitir gira/para, direção, referência, JOG ou troca LOC/REM; RESET continua disponível. Use a janela de 30 s no gráfico.
+Execute o [VirtualDrive](https://github.com/phlangone/virtual-drive/releases). Com motor e servidor parados, aplique **Pronto para DIO/AIO** em Preferências. Volte à Bancada e confirme REM, entradas inativas, carga de 50%, alimentação de 220 V e saída de frequência zero. A IHM não deve permitir gira/para, direção, referência, JOG ou troca LOC/REM; RESET continua disponível. Use a janela de 30 s no gráfico.
 
 ```mermaid
 flowchart LR
@@ -109,14 +108,14 @@ AO1 = 4 + 16 × |f|/66 mA. Ao parar, AO1 retorna a 4 mA, não a zero. Desative D
 
 ## Encerramento
 
-Com motor parado, restaure Padrão de fábrica. Registre resultados na [ficha](registro.md) ou comunique a aprovação qualitativa, descrevendo qualquer divergência. Abra issues com prefixo LAB02-E01 a LAB02-E05. Não modifique a release.
+Com motor parado, restaure Padrão de fábrica. Compare os resultados esperados e observados. Abra issues com prefixo LAB02-E01 a LAB02-E05.
 
 ## Referências
 
-- [Interface gráfica](../../docs/desktop-ui.md)
+- [Interface gráfica](../../docs/user-guide.md)
 - [Especificação de parâmetros](../../docs/parameter-specification.md)
 - [Modelo comportamental](../../docs/behavioral-model.md), seção 5
-- Implementação de referência da beta.1: VirtualIO, DriveModel e Preset.IO_READY.
+- Implementação de referência: VirtualIO, DriveModel e Preset.IO_READY.
 
 Valores previstos pelo modelo da release, sem validação de equivalência elétrica com equipamento físico.
 

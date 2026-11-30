@@ -1,7 +1,5 @@
 # Transporte Modbus TCP
 
-**Etapa:** 04 — Servidor TCP sem GUI
-
 O adaptador TCP usa o mesmo armazenamento de parâmetros e modelo comportamental do RTU. Não cria segundo mapa nem altera a rede do computador.
 
 ## Configuração
@@ -44,6 +42,6 @@ Limite de quatro clientes usa ponto de extensão da fábrica de conexões do PyM
 
 ## Limites da verificação
 
-Testes cobrem requisições TCP MBAP no Windows/Linux, identificação, exceções, admissão/reutilização de clientes, dados compartilhados, watchdog e exclusividade. Hardware LAN real e semântica Unit Identifier do CFW500 ainda não validados. Laboratórios de firmware USB direto/RS485/Wi-Fi serão desenvolvidos separadamente.
+Testes cobrem requisições TCP MBAP no Windows/Linux, identificação, exceções, admissão/reutilização de clientes, dados compartilhados, watchdog e exclusividade. O [LAB05](../labs/05-modbus-tcp/README.md) usa ESP32 físico via Wi-Fi. A semântica Unit Identifier do CFW500 real não foi verificada.
 
 [Guia de desenvolvimento](development.md) · [Arquitetura](architecture.md)

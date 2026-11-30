@@ -1,6 +1,5 @@
 # Laboratório 03 — Modbus RTU via USB/UART
 
-**Versão de referência:** v0.1.0-beta.1 · **Estado:** validado pelo usuário; observação sobre falhas em investigação  
 **Duração estimada:** 15–25 minutos após configuração do ambiente Arduino.
 
 ## Objetivo
@@ -9,7 +8,7 @@ Utilizar um ESP32 físico como mestre Modbus RTU e o VirtualDrive como servidor,
 
 ## Materiais
 
-- PC Windows com o [VirtualDrive beta.1](https://github.com/phlangone/virtual-drive/releases/tag/v0.1.0-beta.1).
+- PC Windows com o [VirtualDrive](https://github.com/phlangone/virtual-drive/releases).
 - ESP32 clássico DevKit com conversor USB/UART integrado (CP210x, CH340 ou equivalente).
 - Cabo USB de dados; driver do conversor se necessário.
 - Arduino IDE, pacote de placas esp32 da Espressif (família 3.x) e biblioteca [modbus-esp8266](https://github.com/emelianov/modbus-esp8266), de Alexander Emelianov, versão 4.1.0, pelo Gerenciador de Bibliotecas.
@@ -105,9 +104,9 @@ Não confundir ausência de movimento com ausência de comunicação: confira o 
 
 Para repetir, primeiro assegure frequência zero, servidor ativo e ausência de falha; pressione EN na placa. Para encerrar, confirme motor parado, pare o servidor e restaure Padrão de fábrica. Não use a desconexão do cabo como único método de parada.
 
-## 6. Registro
+## 6. Feedback
 
-Preencha [registro.md](registro.md) ou informe o resultado qualitativo e eventuais problemas. Registre placa, versão do core Arduino e COM utilizada se houver divergência. Abra issues com prefixo LAB03-E01 a LAB03-E05. Não altere o executável da beta.1.
+Compare os resultados e relate eventuais problemas. Registre placa, versão do core Arduino e COM utilizada se houver divergência. Abra issues com prefixo LAB03-E01 a LAB03-E05.
 
 ## Referências
 

@@ -1,7 +1,5 @@
 # LAB05 — Modbus TCP com ESP32 físico
 
-**Release:** v0.1.0-beta.1. **Estado:** execução física confirmada pelo usuário.
-
 ## Objetivo
 
 Executar o mesmo ciclo do LAB03 por Wi-Fi e Modbus TCP, mantendo a UART0 para depuração. Não requer transceiver nem conversor externo. ESP32 clássico, cabo USB de dados, PC Windows, rede Wi-Fi de 2,4 GHz acessível ao ESP32, Arduino ESP32 3.x e modbus-esp8266 4.1.0.
@@ -17,7 +15,7 @@ flowchart LR
 
 ## 1. VirtualDrive
 
-1. Execute a beta.1. Com motor e servidor parados, aplique Pronto para TCP em Preferências.
+1. Execute o VirtualDrive. Com motor e servidor parados, aplique Pronto para TCP em Preferências.
 2. No Windows, execute `ipconfig` e identifique o IPv4 da interface conectada à mesma rede do ESP32.
 3. Na tela Comunicação, selecione Modbus TCP; informe esse IPv4 (não 127.0.0.1), porta 1502 e Unit ID 1. Confirme a exposição na rede local quando solicitada. A porta 1502 foi escolhida para evitar conflito com a porta padrão 502.
 4. Em Parâmetros, confira P0220=1, P0222=11, P0226=9, P0227=4, P0228=5, P0105=5, P0403=60 Hz e P0134=66 Hz. Configure P0313=1 e P0806=5 s (watchdog TCP).
@@ -27,7 +25,7 @@ flowchart LR
 
 Abra [esp32_modbus_tcp.ino](esp32_modbus_tcp/esp32_modbus_tcp.ino) e altere WIFI_SSID, WIFI_PASSWORD e serverIP. Mantenha SERVER_PORT=1502 e UNIT_ID=1. Não publique credenciais no GitHub. Compile e grave, abra o Monitor Serial a 115200. O ESP32 espera o Wi-Fi e a conexão TCP, depois executa um ciclo único.
 
-A biblioteca usa ModbusIP, mb.connect(), mb.isConnected(), mb.isTransaction() e mb.task(). O Unit ID é passado explicitamente em cada requisição. O exemplo mantém a organização didática aprovada no LAB03; não há reconexão que provoque nova partida automática.
+A biblioteca usa ModbusIP, mb.connect(), mb.isConnected(), mb.isTransaction() e mb.task(). O Unit ID é passado explicitamente em cada requisição. O exemplo segue a organização do LAB03; não há reconexão que provoque nova partida automática.
 
 ## 3. Ensaios
 
@@ -49,8 +47,6 @@ Servidor indica cliente conectado; RX/TX e valores coerentes, ciclo +30 → −3
 
 O firmware foi adaptado a partir da versão RTU aprovada, com API TCP conferida no código da biblioteca 4.1.0; compilação e execução confirmadas qualitativamente pelo usuário, sem desvios relatados. Não utilizar para comandar máquina real.
 
-## Registro
+## Limites
 
-Versão, placa, IP/porta (não registrar senha), resultado E01–E05, desvios e evidências. Aprovação qualitativa confirmada; medições individuais não fornecidas. Reporte problemas em [Issues](https://github.com/phlangone/virtual-drive/issues).
-
-[Voltar aos laboratórios](../README.md)
+Exemplo ensaiado com ESP32 físico. Não utilizar para comandar máquina real.

@@ -16,7 +16,7 @@ arduino-cli compile --fqbn esp32:esp32:esp32 --library libraries/VirtualDriveCli
 arduino-cli compile --fqbn esp32:esp32:esp32 --library libraries/VirtualDriveClient libraries/VirtualDriveClient/examples/DriveCycle
 ```
 
-O core fornece `WiFi`, `HTTPClient` e `WiFiClientSecure`. ArduinoJson 6.21.6 cria os JSONs das requisições e valida o conteúdo recebido. Os documentos são temporários, têm capacidade limitada e mantêm seus pools no heap. A leitura de 125 registradores continua suportada.
+O core fornece WiFi, HTTPClient e WiFiClientSecure; ArduinoJson processa o JSON. Para o Wokwi, siga o [LAB06](../../labs/06-wokwi/README.md).
 
 ## Interface
 
@@ -49,7 +49,7 @@ if (drive.begin("https://bridge.example.invalid/api/v1", token, rootCA)) {
 
 Leituras e escritas usam endereços base zero. O buffer deve comportar `count` valores. Para P0681, converta o valor bruto acima de 32767 subtraindo 65536 em um tipo com sinal de pelo menos 32 bits. Um ACK de escrita confirma os registradores, e o movimento deve ser conferido pela telemetria.
 
-## Erros e limites de transporte
+## Erros e transporte
 
 - `Network` indica falha de rede, de TLS ou de envio. `Timeout` indica expiração detectada pelo cliente. `InvalidResponse` indica HTTP ou JSON inesperado, truncado ou fora do limite. O status HTTP fica disponível quando foi possível lê-lo.
 - `Http` indica um erro do contrato com envelope válido. HTTP 401 requer conferir o token. HTTP 422 com `modbusException` registra rejeição pelo inversor. Em 429, aguarde antes de iniciar uma nova consulta. Uma escrita incerta exige conferir registradores e telemetria antes de decidir se deve emitir outro comando.
@@ -58,13 +58,12 @@ Leituras e escritas usam endereços base zero. O buffer deve comportar `count` v
 - A sessão mantém uma instância de `HTTPClient` e do cliente de rede. Com `Content-Length` e keep-alive aceito pelo servidor, operações sucessivas podem usar a mesma conexão. Respostas chunked são aceitas, mas a conexão fecha por causa dos trailers que o SDK pode deixar no socket. Se o servidor fechar a conexão, a próxima chamada pode abrir outra. Uma falha de escrita nunca dispara uma segunda requisição. [ReuseConnection](https://github.com/espressif/arduino-esp32/blob/3.3.13/libraries/HTTPClient/examples/ReuseConnection/ReuseConnection.ino) · [BasicHttpsClient](https://github.com/espressif/arduino-esp32/blob/3.3.13/libraries/HTTPClient/examples/BasicHttpsClient/BasicHttpsClient.ino)
 - No modo padrão, forneça a CA confiável, use o hostname do certificado e sincronize o relógio. O modo educacional sem validação permite falsificação do servidor e interceptação do token. Ele exige opt-in explícito e não é acionado por falhas TLS.
 
-## Exemplos e validação
+## Exemplos
 
-- **BasicRead** lê P0005 a cada segundo e para o polling se houver erro.
-- **DriveCycle** confirma P0100/P0101, executa giro direto e reverso a 30 Hz, para por rampa e monitora P0680/P0681/P0005. Cada partida envia um único FC16. O ciclo roda uma vez por inicialização. Em erro, interrompe as requisições sem repetir comandos. Se o motor já estiver em movimento, a reação à perda de comunicação segue o watchdog parametrizado no VirtualDrive.
+- **BasicRead**: consulta P0005 a cada segundo.
+- **DriveCycle**: configura rampas, comanda giro direto/reverso e parada, e monitora os registradores.
+- **LAB06**: equivalente para o Wokwi Web, com credenciais temporárias e um roteiro de uso pela GUI.
 
-A compilação pode ser conferida com os comandos acima. O [workflow Arduino client](../../.github/workflows/arduino-client.yml) também compila os exemplos e roda os testes de host com o `HTTPClient` real do core ligado a um socket simulado, com sanitizadores de memória. O teste inspeciona o hostname e a CA usados na configuração. A negociação TLS real e a medição de heap e stack no ESP32 simulado ficam no [backlog experimental](../../docs/bridge/backlog.md).
+Nos exemplos físicos, ajuste BRIDGE_URL, ROOT_CA (PEM confiável) e NTP_SERVER. Abra o Monitor Serial a 115200 com terminação nova linha e informe Wi-Fi e token pelos prompts. O Bridge escuta em loopback; um ESP32 físico precisa de um caminho HTTPS autorizado, como Quick Tunnel. Não exponha Modbus TCP nem desative a validação TLS em equipamentos reais.
 
-Os sketches usam endereços fictícios. Em uma futura bancada autorizada, ajuste `BRIDGE_URL`, o PEM em `ROOT_CA` e `NTP_SERVER`. Grave o sketch, abra o Monitor Serial a 115200, selecione nova linha e informe rede, senha e token pelos prompts. As credenciais não são embutidas no firmware. Use a porta serial local, sem salvar ou compartilhar seu histórico.
-
-O Bridge da 08.1 escuta no loopback do PC, que o ESP32 não alcança diretamente. O teste físico com a beta.1 fica pendente até haver conectividade aprovada que preserve esse bind. O [roteiro da 08.1](../../docs/bridge/local-validation.md) continua aplicável no próprio PC.
+Em caso de erro, os exemplos interrompem as transações; confira o inversor simulado antes de reiniciar. Veja [segurança](../../docs/bridge/security.md) e [API v1](../../docs/bridge/api-v1.md).

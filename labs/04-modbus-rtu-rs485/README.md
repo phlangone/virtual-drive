@@ -1,7 +1,5 @@
 # LAB04 — Modbus RTU via RS485
 
-**Release:** v0.1.0-beta.1. **Estado:** roteiro preparado; teste físico adiado por falta de transceiver. O LAB05 pode ser executado independentemente.
-
 ## Objetivo e materiais
 
 Repetir os ensaios do [LAB03](../03-modbus-rtu-usb/README.md) sobre uma interface RS485 half-duplex. São necessários ESP32 clássico com GPIO16/17 disponíveis, transceiver RS485 de lógica 3,3 V (por exemplo, MAX3485), adaptador USB–RS485 com direção automática no PC, cabo USB de dados para o ESP32 e ligação diferencial curta. Arduino ESP32 3.x e modbus-esp8266 4.1.0.
@@ -30,10 +28,8 @@ A UART0 continua ligada ao USB da placa para gravação e Monitor Serial a 11520
 
 ## Aceitação
 
-Tráfego válido em ambas as direções, sequência concluída, monitor serial independente, ausência de erros persistentes. Se houver falha de comunicação, confira seleção da COM, DE/RE, polaridade, alimentação, referência comum, baud/paridade e endereço. Firmware não compilado nem testado em hardware neste momento. Não conectar a uma máquina real.
+Tráfego válido em ambas as direções, sequência concluída, monitor serial independente, ausência de erros persistentes. Se houver falha de comunicação, confira seleção da COM, DE/RE, polaridade, alimentação, referência comum, baud/paridade e endereço. Firmware ainda não verificado em hardware. Não conectar a uma máquina real.
 
-## Registro
+## Limitação
 
-Teste físico pendente; não contabilizar como aprovado. Relatar placa, transceiver, adaptador, resultado e desvios em [Issues](https://github.com/phlangone/virtual-drive/issues).
-
-[Voltar aos laboratórios](../README.md)
+O ensaio físico com transceiver RS485 permanece pendente. Relate hardware e resultados em [Issues](https://github.com/phlangone/virtual-drive/issues).

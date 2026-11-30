@@ -1,7 +1,5 @@
 # Especificação de parâmetros
 
-**Revisão:** 0.1 · **Estado:** Base de projeto
-
 Base de projeto, não réplica verificada do firmware. Referências: manual de programação V3.9X 10006739493/09 (referência rápida e capítulos 7, 14, 15, 18–20); RTU 10001316347/03 capítulos 3, 5–7; Ethernet 10003256298/03 capítulos 5, 6, 10. Manual de programação rege padrões do núcleo; manual Ethernet rege particularidades Ethernet. Resolver conflitos explicitamente antes de implementar.
 
 ## Contrato de registradores
@@ -124,7 +122,7 @@ Valores representativos, não padrões universais de fábrica; quatro polos fixo
 
 Configurações locais mantêm valores de fábrica. São perfis do simulador, não resets de fábrica.
 
-O perfil DIO/AIO (`io-ready`) usa P0220=1, P0222=1, P0226=4, P0227=1, P0228=2 e P0105=0, com terminais configurados conforme o [guia da interface](desktop-ui.md).
+O perfil DIO/AIO (`io-ready`) usa P0220=1, P0222=1, P0226=4, P0227=1, P0228=2 e P0105=0, com terminais configurados conforme o [guia da interface](user-guide.md).
 
 ## I/O virtual
 
@@ -233,8 +231,8 @@ Sentido da referência é o sinal da referência multiplicado por $+1$ quando bi
 - [ ] Comportamento da borda de reset e dependências do perfil de fábrica.
 - [ ] Campos de identificação e comportamento exato das exceções RTU/TCP.
 
-Verificar com manuais e testes físicos quando disponíveis. Não marcar campos pendentes como implementados até verificar. Documento define subconjunto suportado, não todos os parâmetros WEG. Na etapa 02, P0001, P0002 e P0806 foram expostos com limitações acima. Consulte o [guia de desenvolvimento](development.md).
+O documento define o subconjunto suportado, não todos os parâmetros WEG. P0001, P0002 e P0806 possuem as limitações acima; a equivalência em hardware permanece a verificar. Consulte o [guia de desenvolvimento](development.md).
 
 ---
 
-[Visão geral](../README.md) · [Escopo](scope.md) · [Especificação de parâmetros](parameter-specification.md) · [Modelo comportamental](behavioral-model.md) · [Arquitetura](architecture.md)
+[Visão geral](../README.md) · [Manual do usuário](user-guide.md) · [Especificação de parâmetros](parameter-specification.md) · [Modelo comportamental](behavioral-model.md) · [Arquitetura](architecture.md)

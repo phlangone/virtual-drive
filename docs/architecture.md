@@ -1,120 +1,46 @@
 # Arquitetura de software
 
-**Revisão:** 0.2 · **Estado:** Base da implementação até a etapa 05
-
-## Tecnologias e restrições
-
-| Camada | Tecnologia |
-| --- | --- |
-| Linguagem | Python 3 (versão fixada na implementação) |
-| Interface desktop | PySide6 / Qt Widgets |
-| Modbus RTU/TCP | Servidor PyModbus |
-| Enumeração de portas seriais | PySerial |
-| Testes | pytest |
-| Empacotamento | PyInstaller, diretório portátil Windows |
-| CI/CD | GitHub Actions |
-| Localização | Rótulos bilíngues (en-US e pt-BR) |
-
-Fixar dependências compatíveis após a prova de conceito. Evitar componentes internos não documentados de bibliotecas e não reimplementar pilhas de protocolo.
-
-Licença MIT do código-fonte; verificar termos LGPL/comerciais do Qt/PySide e avisos de distribuição antes da publicação.
-
-## Estrutura proposta
-
-```text
-src/virtualdrive/
-  core/             # armazenamento de parâmetros, relógio, interfaces
-  devices/cfw500/   # catálogo, inversor, motor, roteamento, I/O, falhas
-  protocols/        # adaptadores RTU/TCP, validação, diagnóstico
-  controller.py     # sessão da aplicação e snapshots imutáveis
-  ui/               # janelas Qt, telas, rótulos bilíngues e temas
-  app.py            # ponto de composição da aplicação
-tests/              # testes unitários, de comunicação, controlador e GUI offscreen
-examples/esp32/
-docs/
-.github/workflows/
-```
-
-## Componentes e responsabilidades
+O núcleo Python é independente de GUI e transporte. O catálogo CFW500 é a fonte de verdade dos registradores, suas escalas, permissões e referências.
 
 ```mermaid
 flowchart TD
-    UI["Interface desktop"] --> Controller["ApplicationController"]
-    Controller --> Store["ParameterStore"]
-    Controller --> Drive["DriveModel"]
-    Controller --> Transport["Adaptador de transporte ativo"]
-    Transport --> Store
-    Drive --> Store
-    Drive --> IO["VirtualIO"]
-    Drive --> Faults["Gerenciamento de falhas / Watchdog"]
-    Transport --> RTU["Modbus RTU"]
-    Transport --> TCP["Modbus TCP"]
+    UI["Qt Widgets / thread principal"] <-->|Sinais e comandos| W["Worker asyncio"]
+    W --> S["Session / controller.py"]
+    S --> D["DriveModel"]
+    D --> P["ParameterStore / catálogo"]
+    D --> I["VirtualIO / motor / watchdog"]
+    S --> A["Adaptador RTU ou TCP"]
+    A --> D
+    W --> B["BridgeService"]
+    B --> HTTP["FastAPI / Uvicorn"]
+    HTTP --> M["Cliente Modbus TCP"]
+    M -->|Loopback| A
+    B --> T["QuickTunnel / cloudflared"]
 ```
 
-RTU e TCP são adaptadores alternativos; apenas um está ativo por vez.
+## Componentes
 
-### `ParameterDefinition`
-
-Endereço, rótulos, tipo bruto, escala de engenharia, mínimo/máximo, subconjunto de opções, valor padrão, acesso, restrições de origem, aplicabilidade e referência. O catálogo legível por máquina é a fonte de verdade; gerar tabela de parâmetros e metadados da GUI a partir dele. Não duplicar definições.
-
-### `ParameterStore`
-
-`read_raw(address,count,source)`, `write_raw(address,values,source)`, `read_engineering`, `write_engineering`: validar faixa, mapa esparso, permissões e estado; validação atômica em lote. Gerar erros tipados traduzidos em exceções Modbus. A GUI não escreve valores exclusivos da rede, exceto recursos explícitos de teste/simulação que não se passem pela IHM.
-
-### `DriveModel`
-
-`tick(dt)`, resolução de fontes de comando, transições de estado, rampas, realimentação e cálculos do motor. Sem imports de Qt, serial ou sockets.
-
-### `VirtualIO`
-
-Ajuste de entradas, roteamento de funções e snapshots de saídas; gerenciamento de falhas e watchdog mantêm causa/estado independentes e se comunicam com o modelo.
-
-### `TransportAdapter`
-
-`start(config)`, `stop()`, estado e processamento de requisições; apenas um adaptador ativo; ParameterStore compartilhado; registro RX/TX e telegramas válidos aceitos. Configurações seriais RTU vêm dos parâmetros; endereço de escuta e porta TCP vêm das configurações do computador. Limite de quatro clientes TCP implementado pelo ponto de extensão da versão fixada do PyModbus. FC43 identifica claramente o emulador independente; verificar campos de identificação com a referência.
-
-### `ApplicationController`
-
-Responsável pelo ciclo de vida, seleção exclusiva de transporte, perfis, entradas da simulação, configurações e snapshots imutáveis. Alteração do modo interrompe o servidor anterior antes de novo `start`; tratar erros de porta/endereço e encerrar corretamente.
-
-### `UI`
-
-Tabela de parâmetros com valores brutos e de engenharia, indicadores de origem/permissão, monitoramento, terminais virtuais, controles de simulação/falha, configuração de comunicação e logs temporizados de tamanho limitado. Apenas a thread principal Qt manipula widgets. Sem mutação direta do modelo ou sockets pela GUI.
-
-## Concorrência
-
-Usar um único loop de eventos proprietário em thread de trabalho para tarefas do modelo e protocolo; enfileirar comandos da GUI e publicar snapshots imutáveis por sinais Qt. Serializar transações de registradores e ticks; usar relógio monotônico. Nunca bloquear GUI com I/O do servidor. A integração PyModbus deve demonstrar validação personalizada, endereçamento esparso, watchdog de quadros válidos, mapeamento de exceções e captura de tráfego antes do desenvolvimento da GUI. Evitar consultar estado mutável compartilhado entre threads.
-
-## Persistência
-
-Qt QSettings armazena preferências de interface, geometria da janela e escolhas de conexão do computador. Persistência de parâmetros do inversor adiada; telemetria e falhas de execução não persistem. Reset de fábrica restaura padrões documentados e perfil representativo; perfis prontos são sobrescritas explícitas. Nunca alterar a rede do computador. TCP usa loopback por padrão; usuário escolhe IP LAN ou todas as interfaces com aviso; sem alterações automáticas de firewall.
-
-## Etapas de entrega
-
-1. Verificação do catálogo e testes unitários do modelo; CLI e execução sem GUI.
-2. Prova de conceito RTU, loopback ou portas seriais pareadas e aceitação com ESP32 físico; verificação exata de endereços e exceções.
-3. Adaptador TCP, testes multicliente e exclusão mútua.
-4. GUI funcional, terminais, injeção de falhas, traduções e persistência.
-5. Pacote portátil em Windows limpo, documentação, exemplos e checklist de publicação.
-
-## Aceitação / CI
-
-| Camada de testes | Cobertura |
+| Componente | Responsabilidade |
 | --- | --- |
-| Unitários | Sem GUI ou hardware físico |
-| Integração | TCP local e portas seriais virtuais quando disponíveis |
-| Hardware | Testes físicos documentados separadamente |
-| Protocolo | FC03/06/16/43, endereçamento base zero, dados com sinal, escritas inválidas e somente leitura, endereços/funções não suportados, escrita múltipla |
-| Ciclo de vida | Recuperação de watchdog, quatro clientes, troca de modo, conflitos de porta e encerramento |
-| GUI | Responsividade, troca de idioma, persistência |
-| Empacotamento | Teste básico sem Python ou Qt instalados |
+| `core/` | Definições imutáveis, armazenamento esparso, validação e escritas atômicas |
+| `devices/cfw500/` | Catálogo, perfis, roteamento de comandos, motor, I/O, alarmes e watchdog |
+| `protocols/` | Adaptadores PyModbus RTU/TCP, ciclo de vida, diagnóstico RX/TX e exclusividade |
+| `controller.py` | Sessão proprietária, comandos e snapshots imutáveis |
+| `ui/`, `app.py` | PySide6/Qt Widgets, bancada, telas, temas e idiomas |
+| `bridge/` | API HTTP, sessões, conversão Modbus TCP e supervisor do Quick Tunnel |
+| `libraries/VirtualDriveClient/` | Cliente síncrono ESP32 para a API |
+| `tests/`, `packaging/` | Testes de regressão e pacote Windows x64 |
 
-Sem alegações de certificação ou equivalência física.
+O modelo avança por ticks de aproximadamente 20 ms. O armazenamento valida endereçamento, escalas, acesso e restrições de origem. Os adaptadores compartilham o modelo e só um transporte fica ativo. PyModbus cuida do protocolo; PySerial cuida da porta serial. FC43 identifica o emulador independente.
 
-## Decisões em aberto
+## Concorrência e persistência
 
-PyModbus 3.11.4, PySerial 3.5 e PySide6 6.8.3 opcional estão fixados. Alterações seriais exigem reiniciar o adaptador; FC43 identifica o emulador independente. Comportamento do Unit ID TCP, escala P0806 e calibração do modelo ainda requerem verificação física; consultar especificação de parâmetros. Documentação em português brasileiro; interface bilíngue. Adaptadores web/Wokwi futuros podem reutilizar o núcleo, mas não são exigidos agora.
+Qt manipula widgets apenas na thread principal. O worker possui um loop asyncio que processa comandos da GUI, modelo, adaptadores e serviço do Bridge; publica snapshots imutáveis por sinais. O Bridge encaminha requisições pela conexão Modbus TCP real em loopback. O subprocesso cloudflared é opcional. O encerramento revoga a sessão, fecha seus recursos e então encerra o transporte e o worker.
 
----
+QSettings conserva preferências, geometria e configurações de conexão. Parâmetros, telemetria, falhas e credenciais temporárias não são persistidos pelo aplicativo. Perfis são sobrescritas explícitas. Não há alteração de rede do sistema operacional.
 
-[Visão geral](../README.md) · [Escopo](scope.md) · [Parâmetros](parameter-specification.md) · [Modelo comportamental](behavioral-model.md) · [Arquitetura](architecture.md)
+## Testes e limites
+
+A suíte pytest cobre parâmetros, modelo, protocolo, sockets reais em loopback, ciclo de vida, segurança e Qt offscreen em Windows/Linux. O CI Arduino verifica a biblioteca e compila os exemplos. O empacotamento usa PyInstaller onedir e testa o executável extraído. A comparação física com o CFW500 é limitada; consulte [modelo](behavioral-model.md) e [parâmetros](parameter-specification.md).
+
+[Desenvolvimento](development.md) · [Bridge](bridge/README.md)

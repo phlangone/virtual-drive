@@ -15,18 +15,9 @@ Alvo inicial: beta portátil Windows x64. Extraia ZIP completo e execute Virtual
 - Apenas job release tem contents: write. PRs não publicam tags.
 - Mantenedor revisa rascunho, faz aceitação manual e publica. Essa aprovação evita distribuir binários sem revisão. Se workflow falhar, investigar logs; não publicar rascunho inválido.
 
-## Primeira beta
+## Publicação
 
-Após aprovação do CI e merge do PR do pipeline, atualize main localmente e confira Actions:
-
-```bash
-git switch main
-git pull --ff-only
-git tag -a v0.1.0-beta.1 -m "VirtualDrive 0.1.0 beta 1"
-git push origin v0.1.0-beta.1
-```
-
-Use novo commit/versão e nova tag para corrigir versão publicada. Não mova tags existentes. Reexecução após criar rascunho pode falhar na criação da release; inspecione o rascunho em vez de substituir arquivos silenciosamente.
+Após aprovação dos testes e merge para main, confira a versão do pacote e crie a tag SemVer correspondente. O workflow gera um rascunho. Não reutilize tags ou publique artefatos sem revisão.
 
 ## Feedback e próximas versões
 
@@ -37,11 +28,11 @@ Use novo commit/versão e nova tag para corrigir versão publicada. Não mova ta
 
 Incrementos sugeridos: beta.2 para próxima prévia, 0.1.0 para primeira estável após aceitação, patch para correções compatíveis, minor para funcionalidades compatíveis, major para mudanças incompatíveis após estabilidade. Notas automáticas GitHub complementam histórico revisado.
 
-## Aceitação manual da beta.2
+## Aceitação manual
 
-Use o artefato `VirtualDrive-windows-x64` da execução **Windows package and release** vinculada ao [PR #11](https://github.com/phlangone/virtual-drive/pull/11). O download do GitHub Actions contém o ZIP portátil e o checksum. O artefato fica disponível por 14 dias e exige acesso ao repositório. A beta.2 aguarda aprovação antes da tag e da publicação.
+Use o artefato `VirtualDrive-windows-x64` da execução **Windows package and release** da PR candidata. O download contém o ZIP portátil e o checksum; o artefato fica disponível por 14 dias.
 
-1. Em Windows x64 limpo, sem Python ou cloudflared instalados, baixe e extraia o artefato externo. Compare o resultado de `Get-FileHash .\VirtualDrive-v0.1.0-beta.2-windows-x64.zip -Algorithm SHA256` com o `.sha256`.
+1. Em Windows x64 limpo, sem Python ou cloudflared instalados, baixe e extraia o artefato externo. Compare o resultado de `Get-FileHash .\VirtualDrive-<versão>-windows-x64.zip -Algorithm SHA256` com o `.sha256`.
 2. Extraia todo o ZIP interno e execute **VirtualDrive.exe**. Preserve as pastas `_internal` e `tools`. Registre a versão do Windows e qualquer aviso de reputação do binário sem assinatura.
 3. Com a máquina offline, valide a bancada, os perfis locais e a operação básica. Troque idioma e tema. Confirme que a aplicação abre sem dependências instaladas à parte.
 4. Aplique **Pronto para TCP**, inicie Modbus TCP em `127.0.0.1` com Unit ID 1 e teste **Somente local**. Confira URL, token, solicitação autenticada e encerramento. A aplicação deve manter o TCP ao encerrar apenas o Bridge.

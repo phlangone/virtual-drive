@@ -1,7 +1,5 @@
 # Guia de desenvolvimento
 
-**Etapa:** 06 — Empacotamento e distribuição
-
 O inversor sem GUI responde a comandos de parâmetros e ticks explícitos de simulação. Estão disponíveis servidores RTU/TCP sem GUI e a aplicação desktop opcional Qt Widgets.
 
 ## Configuração local
@@ -14,7 +12,7 @@ py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pytest
 ```
 
-PyModbus e PySerial são instalados pelo projeto. Para a interface desktop, instalar o extra `gui`: `python -m pip install -e ".[dev,gui]"`, depois executar `python -m virtualdrive.app`.
+PyModbus e PySerial são instalados pelo projeto. Para a interface desktop e Bridge, instale `python -m pip install -e ".[dev,gui,bridge,bridge-dev]"` e execute `python -m virtualdrive.app`.
 
 ## Estrutura
 
@@ -30,6 +28,7 @@ PyModbus e PySerial são instalados pelo projeto. Para a interface desktop, inst
 | `controller.py` | Sessão proprietária e snapshots imutáveis |
 | `ui/` | Telas Qt Widgets, tema e sinais |
 | `app.py` | Ponto de entrada desktop |
+| `bridge/` | API HTTP, sessões e Quick Tunnel |
 | `protocols/runtime.py` | Ciclo de vida compartilhado, captura e exclusão mútua |
 | `protocols/rtu.py` | Transporte serial |
 | `protocols/tcp.py` | Transporte TCP e admissão de clientes |
@@ -59,7 +58,7 @@ for _ in range(250):
 print(drive.store.read_raw(681))  # esperado [4096]
 ```
 
-## Notas de verificação
+## Limitações técnicas
 
 - P0314: manual RTU p. 15 indica 0,0–999,0 s, padrão zero e configuração com motor parado. Resolução bruta de 0,1 s.
 - P0404: manual de programação p. 0-15 indica código 5 para 0,75 kW. Dados representativos.
@@ -70,7 +69,12 @@ print(drive.store.read_raw(681))  # esperado [4096]
 - Roteamento, rampas, I/O, retenção de falhas e watchdog implementados no modelo sem GUI. Apenas notificação explícita de telegrama válido arma/atualiza watchdog; adaptadores fornecem a notificação.
 - Exclusividade RTU/TCP garantida pelo DriveModel; usar seus métodos de escrita em vez de escrever diretamente no armazenamento interno.
 - Simplificações: parada rápida usa rampa normal; sem modelo separado de roda livre; tensão de alimentação altera telemetria do link DC, mas não gera proteções automáticas; quatro polos fixos; escalas AO de corrente/potência usam dados representativos do motor como aproximação de P0295/P0296. Sem curvas automáticas de proteção elétrica.
-- Etapas 02 e 03 aprovadas no CI Windows/Linux; etapa 04 aprovada (142 Linux / 141 Windows, um teste ignorado por plataforma). Etapa 05 aprovada; validação física pendente. CI de empacotamento da etapa 06 em validação.
 - Consultar [RTU](rtu-lab.md) e [TCP](tcp-transport.md) para configuração e verificação sem GUI.
+
+## Verificação e distribuição
+
+Execute `python -m pytest` com os extras instalados. Os workflows do GitHub Actions incluem regressão Windows/Linux, testes Arduino e empacotamento. Consulte o [processo de publicação](release-process.md) para o ZIP Windows e os testes do executável. Não abra túneis públicos em testes automatizados.
+
+Melhorias em aberto: validação TLS no Wokwi, medições de heap/stack e latência real, revisão do middleware do Bridge e da política de versões do cloudflared. Veja [segurança](bridge/security.md).
 
 [Visão geral](../README.md) · [Parâmetros](parameter-specification.md) · [Processo de publicação](release-process.md)
