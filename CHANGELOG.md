@@ -1,5 +1,13 @@
 # Histórico de alterações
 
+## 0.1.0-beta.2 — candidata, aguardando aprovação
+
+- Bridge HTTP v1 para Modbus TCP com autenticação por token, sessões temporárias, revogação e expiração.
+- Biblioteca ESP32 VirtualDriveClient e LAB06 no Wokwi Web gratuito. Reutilização de conexões HTTPS quando o servidor permite.
+- Quick Tunnel e gerenciamento da sessão pela GUI, com URL, token, cópia e temporizador.
+- ZIP portátil Windows x64 com Bridge e cloudflared oficial 2026.11.2, inventário de avisos e teste do executável extraído.
+- A integração GUI e o LAB06 em modo educacional foram aprovados pelo usuário na 08.6. A validação TLS com CA no Wokwi continua em investigação.
+
 ## 0.1.0-beta.1 — primeira versão de avaliação planejada
 
 - Armazenamento de parâmetros inspirado no CFW500 e modelo determinístico do inversor e motor.
@@ -12,6 +20,3 @@
 
 Limitações conhecidas: motor representativo e subconjunto de registradores, resolução provisória do P0806, sem equivalência física, decodificação não exaustiva do protocolo, sem arquivos persistentes de parâmetros, binário sem assinatura. Testes de integração física e aceitação em máquina limpa permanecem pendentes.
 
-## Não publicado
-
-- Registrar aqui as próximas alterações antes de preparar uma nova versão.

@@ -19,10 +19,9 @@ A validação funcional da 08.5.2 foi aprovada no Wokwi Web gratuito em modo edu
 - Preservar a supervisão e o encerramento automático do subprocesso. Revisar separadamente do ensaio do LAB06.
 
 
-## Etapa 08.7 — Empacotamento e distribuição
+## Etapa 08.7 — Aceitação da candidata beta.2
 
-- Integrar as dependências do Bridge ao executável e definir a distribuição do cloudflared.
-- Revisar licenças, validar em Windows limpo e preparar uma nova beta após aprovação da 08.6.
+- Revisar as obrigações de redistribuição, validar o ZIP em Windows x64 limpo e registrar a aprovação antes da publicação.
 
 ## Backlog estratégico — VirtualDrive Cloud
 

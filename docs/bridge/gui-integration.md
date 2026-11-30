@@ -1,12 +1,12 @@
 # Etapa 08.6 — Integração externa no desktop
 
-A tela **Comunicação** oferece **Integração externa — Wokwi / IoT**. O Bridge é opcional e usa o mesmo servidor HTTP e o mesmo supervisor do Quick Tunnel da [CLI](local-validation.md). A funcionalidade está disponível ao executar a branch de desenvolvimento; a beta.1 publicada usa o roteiro pela CLI.
+A tela **Comunicação** oferece **Integração externa — Wokwi / IoT**. O Bridge é opcional e usa o mesmo servidor HTTP e o mesmo supervisor do Quick Tunnel da [CLI](local-validation.md). A candidata beta.2 inclui o Bridge e o cloudflared no ZIP portátil. No desenvolvimento, instale os extras da GUI e do Bridge e use o cloudflared do PATH ou o seletor nativo. A beta.1 publicada usa a CLI.
 
 ## Arquitetura
 
 O `Worker` do desktop executa a simulação, os adaptadores e uma tarefa de integração no loop asyncio da thread proprietária. FastAPI/Uvicorn e PyModbus fazem I/O assíncrono nesse loop. O Bridge conversa por Modbus TCP em loopback, usando a porta obtida do adaptador ativo. Os widgets enviam comandos e recebem estados imutáveis por sinais Qt. O loop gráfico continua processando eventos enquanto o Bridge inicia, revoga ou aguarda o subprocesso.
 
-`BridgeServer` reúne a configuração Uvicorn e a supervisão usada também pela CLI. `BridgeService` coordena uma execução para o desktop e recebe notificações do `SessionManager` e de `QuickTunnel`. O socket HTTP é reservado em loopback antes da inicialização do Uvicorn, para tratar falha de bind sem encerrar o processo gráfico. As dependências opcionais entram apenas ao solicitar uma sessão. Isso mantém um processo de aplicação e, no modo público, somente o subprocesso de túnel já previsto. O empacotamento e a distribuição ficam para a 08.7.
+`BridgeServer` reúne a configuração Uvicorn e a supervisão usada também pela CLI. `BridgeService` coordena uma execução para o desktop e recebe notificações do `SessionManager` e de `QuickTunnel`. O socket HTTP é reservado em loopback antes da inicialização do Uvicorn, para tratar falha de bind sem encerrar o processo gráfico. As dependências opcionais entram apenas ao solicitar uma sessão. Isso mantém um processo de aplicação e, no modo público, somente o subprocesso de túnel já previsto. O [empacotamento da 08.7](../release-process.md) inclui o supervisor e o executável oficial no ZIP.
 
 | Estado | Evento |
 | --- | --- |
@@ -38,3 +38,10 @@ A contagem usa o prazo monotônico da sessão, inclusive durante a inicializaç�
 ## Testes automatizados
 
 Os testes Qt offscreen usam o worker real, HTTP e Modbus TCP em loopback. Eles verificam estado, credencial, expiração, falhas, encerramento, duplicidade, idioma, tema e funcionamento sem extras. O supervisor usa subprocessos locais de teste para simular o cloudflared no CI. O teste com um túnel público é um ensaio manual separado.
+
+
+## Aprovação funcional da 08.6
+
+O usuário confirmou a abertura da GUI, Bridge local, cópia de URL e token e troca de idioma e tema durante a sessão. Também confirmou a abertura do Quick Tunnel pela GUI, o ciclo completo no Wokwi e desempenho semelhante ao da revisão 08.5.2. Encerramento manual, expiração, interrupção ao parar ou pausar Modbus e fechamento sem processos órfãos foram validados. A avaliação visual e de usabilidade foi aprovada.
+
+A validação acima se refere à 08.6. A aceitação do ZIP Windows x64 da 08.7, incluindo a execução em uma instalação limpa, é uma etapa separada. [Validação do pacote](../release-process.md#aceitação-manual-da-beta2)
