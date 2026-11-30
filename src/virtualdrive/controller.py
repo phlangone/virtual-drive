@@ -11,6 +11,14 @@ from .protocols.tcp import TcpAdapter, TcpSettings
 
 
 @dataclass(frozen=True, slots=True)
+class TcpEndpoint:
+    host: str
+    port: int
+    unit_id: int
+    paused: bool
+
+
+@dataclass(frozen=True, slots=True)
 class Snapshot:
     time: float
     registers: tuple
@@ -39,6 +47,7 @@ class Snapshot:
     restart_required: bool
     traces: tuple
     preset: str
+    tcp_endpoint: TcpEndpoint | None = None
 
 
 class Session:
@@ -76,6 +85,13 @@ class Session:
         if not jog:
             self.drive.hmi_jog = False
 
+    def tcp_endpoint(self):
+        adapter = self.adapter
+        if not isinstance(adapter, TcpAdapter):
+            return None
+        settings = adapter.settings
+        return TcpEndpoint(settings.host, adapter.bound_port, settings.unit_id, adapter.context.paused)
+
     def snapshot(self):
         d, a = self.drive, self.adapter
         endpoint = ""
@@ -95,7 +111,7 @@ class Session:
             a.source.value if a else "", endpoint,
             bool(a and a.context.paused), a.client_count if isinstance(a, TcpAdapter) else 0,
             bool(a and a.restart_required), tuple(a.traces) if a else self._traces,
-            self.preset.value)
+            self.preset.value, self.tcp_endpoint())
 
     async def stop(self):
         if self.adapter:

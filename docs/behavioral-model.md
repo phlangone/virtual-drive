@@ -1,7 +1,5 @@
 # Modelo comportamental
 
-**Revisão:** 0.2 · **Estado:** Implementação sem GUI; validação pendente
-
 Este documento descreve o modelo simplificado e determinístico usado em testes de integração em rede. Não é uma reprodução verificada do firmware do CFW500 nem uma simulação elétrica de alta fidelidade.
 
 ## 1. Estado e tempo

@@ -1,6 +1,5 @@
 # Laboratório 01 — Operação local do inversor
 
-**Versão de referência:** v0.1.0-beta.1 · **Estado:** execução confirmada pelo usuário; sem medições registradas  
 **Duração estimada:** 15–25 minutos.
 
 ## Objetivo
@@ -10,7 +9,7 @@ Operar o inversor pela IHM virtual e verificar referências, rampas, sentido de 
 ## Pré-requisitos
 
 - Computador Windows x64.
-- [VirtualDrive v0.1.0-beta.1](https://github.com/phlangone/virtual-drive/releases/tag/v0.1.0-beta.1), ZIP completo extraído.
+- [VirtualDrive](https://github.com/phlangone/virtual-drive/releases), ZIP completo extraído.
 - Nenhum ESP32, adaptador serial, Python ou servidor Modbus necessário.
 
 ## Bancada
@@ -26,7 +25,7 @@ flowchart LR
 
 ## 1. Preparação
 
-1. Execute VirtualDrive.exe. Confirme a versão beta.1 (a barra de status usa a grafia Python 0.1.0b1).
+1. Execute VirtualDrive.exe. Confira a versão instalada na barra de status.
 2. Em Preferências, selecione português brasileiro e aplique Padrão de fábrica. Caso necessário, pare o motor e o servidor antes.
 3. Retorne à Bancada. Confirme modo LOC, motor parado, sentido horário, ausência de falha e servidor não iniciado.
 4. Confirme carga mecânica de 50% e tensão de alimentação de 220 V.
@@ -116,19 +115,19 @@ Os valores são previsões do modelo representativo, não medições de um motor
 
 Com motor e servidor parados, aplique Padrão de fábrica para restaurar o estado inicial. Não prossiga ao laboratório seguinte com parâmetros modificados inadvertidamente.
 
-## 4. Registro de resultados
+## 4. Resultados e feedback
 
-Preencha o [registro de execução](registro.md) com os valores realmente observados. Capture o gráfico de rampa, as grandezas em 30 Hz e o estado de falha antes do reset. Marque aprovado, divergente ou não executado para cada ensaio.
+Compare os valores esperados e observados. Capture o gráfico de rampa, as grandezas em 30 Hz e o estado de falha antes do reset. 
 
-Se houver divergência, abra uma issue com título como `[LAB01-E03] Descrição do problema`. Não altere a beta.1 para contornar silenciosamente um defeito.
+Se houver divergência, abra uma issue com título como `[LAB01-E03] Descrição do problema`. 
 
 ## Referências
 
 - [Especificação de parâmetros](../../docs/parameter-specification.md): movimento, fontes de comando e telemetria.
 - [Modelo comportamental](../../docs/behavioral-model.md): rampas, motor V/f e falhas.
-- [Interface gráfica](../../docs/desktop-ui.md).
+- [Interface gráfica](../../docs/user-guide.md).
 - Manual de programação WEG CFW500 V3.9X, documento 10006739493/09: capítulos 14 (rampas), 15 (I/O) e 18 (falhas), conforme referências técnicas do projeto.
 
-Os resultados numéricos foram calculados a partir do modelo implementado na beta.1. Não constituem especificações de desempenho de um equipamento real.
+Os resultados numéricos são calculados pelo modelo do simulador. Não constituem especificações de desempenho de um equipamento real.
 
 [Voltar aos laboratórios](../README.md)

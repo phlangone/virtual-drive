@@ -1,46 +1,56 @@
 # VirtualDrive
 
-Emulador educacional para desktop inspirado no inversor de frequência WEG CFW500. Disponibiliza um subconjunto funcional dos parâmetros do inversor por conexões Modbus RTU ou TCP reais, permitindo que estudantes desenvolvam e testem firmware embarcado, lógica de CLPs e aplicações supervisórias sem um inversor físico.
+Simulador educacional de inversor de frequência inspirado no WEG CFW500, para desenvolver aplicações de automação industrial, sistemas embarcados e IIoT sem um inversor físico.
 
-> [!NOTE]
-> **Estado do desenvolvimento:** Etapa 06: interface gráfica e comunicação aprovadas no CI; pipeline da versão beta portátil para Windows em validação. Validação física pendente.
+[Download](https://github.com/phlangone/virtual-drive/releases) · [Manual](docs/user-guide.md) · [Laboratórios](labs/README.md) · [Feedback](https://github.com/phlangone/virtual-drive/issues)
 
-## Funcionalidades e planejamento
+![Bancada do VirtualDrive](docs/images/dashboard.png)
 
-- Modbus RTU via USB–RS485 ou Modbus TCP pela rede do computador (um transporte ativo por vez).
-- Entradas e saídas virtuais funcionais e injeção de falhas.
-- Distribuição portátil para Windows.
-- Interface em português brasileiro e inglês.
-- Exemplos de integração com ESP32.
+## Funcionalidades
 
-## Download e feedback
+- Bancada virtual com IHM, parametrização, gráfico em tempo real e injeção de falhas.
+- Modbus RTU e TCP, entradas e saídas digitais/analógicas e watchdog de comunicação.
+- Integração com ESP32 físico, CLPs e aplicações supervisórias.
+- Bridge HTTP com sessões temporárias e Quick Tunnel para integração com Wokwi Web.
+- Interface em português brasileiro e inglês, temas claro e escuro.
 
-- [Versões](https://github.com/phlangone/virtual-drive/releases): ZIP Windows x64 e SHA-256 quando uma versão for publicada.
-- [Relatar um erro ou sugerir uma melhoria](https://github.com/phlangone/virtual-drive/issues/new/choose).
-- [Processo de publicação](docs/release-process.md): versionamento, CI/CD, testes e triagem de feedback.
+## Comece a usar
 
-## Laboratórios práticos
+1. Baixe o ZIP Windows x64 da [versão mais recente](https://github.com/phlangone/virtual-drive/releases) e confira o SHA-256.
+2. Extraia todo o pacote e execute **VirtualDrive.exe**.
+3. Escolha um perfil em **Preferências** e explore a Bancada.
 
-Os [laboratórios](labs/README.md) utilizam versões publicadas do VirtualDrive e permitem reproduzir ensaios, registrar evidências e reportar problemas.
+O pacote portátil não exige Python. As funcionalidades locais funcionam offline; a integração externa via Quick Tunnel requer internet. Consulte os recursos disponíveis na versão instalada: Bridge e cloudflared integrados à GUI fazem parte da beta.2 (em preparação até sua publicação).
+
+```mermaid
+flowchart LR
+  H["ESP32 / CLP / supervisório"] <-->|Modbus RTU ou TCP| V["VirtualDrive"]
+  W["ESP32 no Wokwi"] <-->|HTTPS| T["Quick Tunnel"]
+  T <-->|HTTP local| B["Bridge"]
+  B <-->|Modbus TCP local| V
+```
+
+## Demonstração — Wokwi
+
+Controle e monitoramento do inversor virtual com um ESP32 simulado.
+
+![Demonstração da integração com Wokwi](docs/images/wokwi-demo.gif)
+
+[Reproduza o exemplo no LAB06](labs/06-wokwi/README.md).
+
+## Laboratórios
+
+Aprenda a usar a [bancada local](labs/01-local-operation/README.md), os [terminais virtuais](labs/02-virtual-io/README.md), [Modbus RTU](labs/03-modbus-rtu-usb/README.md), [RS485](labs/04-modbus-rtu-rs485/README.md), [Modbus TCP](labs/05-modbus-tcp/README.md) e [Wokwi](labs/06-wokwi/README.md).
 
 ## Documentação
 
-| Documento | Conteúdo |
-| --- | --- |
-| [Escopo do produto](docs/scope.md) | Requisitos, limites e critérios de aceitação |
-| [Especificação de parâmetros](docs/parameter-specification.md) | Mapa de registradores, padrões, acesso e escalas |
-| [Modelo comportamental](docs/behavioral-model.md) | Equações do motor, estados, I/O e falhas |
-| [Arquitetura de software](docs/architecture.md) | Componentes, concorrência, testes e empacotamento |
-| [Laboratório Modbus RTU](docs/rtu-lab.md) | Servidor serial e procedimento de teste físico |
-| [Transporte Modbus TCP](docs/tcp-transport.md) | Configuração TCP, ciclo de vida e verificação |
-| [Interface gráfica](docs/desktop-ui.md) | Bancada virtual, preferências e arquitetura da GUI |
-| [Processo de publicação](docs/release-process.md) | Versionamento, CI/CD e feedback |
-| [Guia de desenvolvimento](docs/development.md) | Configuração local, testes e estado da implementação |
+- [Manual do usuário](docs/user-guide.md) e [guia do Bridge](docs/bridge/README.md).
+- [VirtualDriveClient para ESP32](libraries/VirtualDriveClient/README.md) e [API HTTP v1](docs/bridge/api-v1.md).
+- [Parâmetros](docs/parameter-specification.md), [modelo comportamental](docs/behavioral-model.md) e [arquitetura](docs/architecture.md).
+- [Desenvolvimento](docs/development.md), [contribuições](CONTRIBUTING.md) e [segurança](SECURITY.md).
 
 ## Licença
 
-[MIT](LICENSE). As dependências de terceiros mantêm suas respectivas licenças.
+[MIT](LICENSE). As dependências mantêm suas próprias licenças; consulte os [avisos de terceiros](packaging/THIRD_PARTY_NOTICES.md).
 
-## Aviso
-
-Projeto educacional independente, sem vínculo ou endosso da WEG. CFW500 e WEG identificam o produto de referência. O emulador não é um inversor certificado, um sistema de segurança ou um substituto da validação em equipamento físico. Os modelos numéricos são aproximações.
+Projeto educacional independente, sem vínculo ou endosso da WEG. O CFW500 é o produto de referência. O modelo usa aproximações e um subconjunto de parâmetros; não substitui ensaios em equipamento real, nem constitui dispositivo de segurança certificado.

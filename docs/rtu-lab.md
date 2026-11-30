@@ -1,7 +1,5 @@
 # Laboratório Modbus RTU
 
-**Etapa:** 03 — Servidor serial, validação física pendente.
-
 ## Configuração
 
 Na raiz do repositório, instale o projeto (Python 3.11 ou superior):
@@ -59,8 +57,8 @@ FC03, FC06, FC16 e FC43/MEI 14 estão habilitados. FC43 identifica o emulador in
 
 - Testes PDU multiplataforma exercitam leituras, escritas, exceções, permissões, endereçamento e atualização do watchdog.
 - Teste de pseudoterminal Linux exercita enquadramento serial real, supressão de respostas e endereço incorreto.
-- Teste de pseudoterminal ignorado no Windows; validação física USB–RS485 Windows e ESP32 pendente.
-- PyModbus documenta limitações em barramentos RS485 compartilhados; etapa contempla um servidor e um mestre. Sem alegação de temporização determinística ou certificação.
+- Teste de pseudoterminal ignorado no Windows; o laboratório físico RS485 permanece pendente; consulte [LAB03](../labs/03-modbus-rtu-usb/README.md) para USB/UART e [LAB04](../labs/04-modbus-rtu-rs485/README.md) para RS485.
+- PyModbus documenta limitações em barramentos RS485 compartilhados; o simulador contempla um servidor e um mestre. Sem alegação de temporização determinística ou certificação.
 
 Referências: manual WEG Modbus RTU 10001316347/03, seções 3, 5–7; [documentação PyModbus 3.11.4](https://pymodbus.readthedocs.io/en/v3.11.4/).
 

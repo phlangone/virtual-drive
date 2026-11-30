@@ -21,6 +21,7 @@ from virtualdrive.ui.trend import frequency_axis
 
 class FakeWorker(QObject):
     snapshot=Signal(object)
+    bridge_changed=Signal(object)
     error=Signal(str)
     closed=Signal()
 
@@ -137,3 +138,34 @@ def test_application_icon(app):
     set_app_icon(app)
     assert not app.windowIcon().isNull()
     assert not app.windowIcon().pixmap(32, 32).isNull()
+
+
+def test_desktop_without_optional_bridge_dependencies(app, tmp_path, monkeypatch):
+    import sys
+
+    from virtualdrive.bridge.status import BridgeState
+
+    monkeypatch.setitem(sys.modules, "virtualdrive.bridge.service", None)
+    settings = QSettings(str(tmp_path / "without-bridge.ini"), QSettings.Format.IniFormat)
+    window = MainWindow(settings)
+    try:
+        window.send("start", "tcp", ("127.0.0.1", 0, 1))
+        deadline = time.monotonic() + 5
+        while (not window.snapshot or not window.snapshot.tcp_endpoint) and time.monotonic() < deadline:
+            app.processEvents()
+            time.sleep(0.01)
+        assert window.snapshot.tcp_endpoint is not None
+        window.communication.external.start.click()
+        deadline = time.monotonic() + 5
+        while window.bridge_status.state is not BridgeState.FAILED and time.monotonic() < deadline:
+            app.processEvents()
+            time.sleep(0.01)
+        assert window.bridge_status.issue == "dependencies"
+        assert window.snapshot.tcp_endpoint is not None and window.isEnabled()
+    finally:
+        window.close()
+        deadline = time.monotonic() + 5
+        while not window._closed and time.monotonic() < deadline:
+            app.processEvents()
+            time.sleep(0.01)
+        assert window._closed
