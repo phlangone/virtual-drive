@@ -3,7 +3,7 @@
 Emulador educacional para desktop inspirado no inversor de frequência WEG CFW500. Disponibiliza um subconjunto funcional dos parâmetros do inversor por conexões Modbus RTU ou TCP reais, permitindo que estudantes desenvolvam e testem firmware embarcado, lógica de CLPs e aplicações supervisórias sem um inversor físico.
 
 > [!NOTE]
-> **Estado do desenvolvimento:** Etapa 06: interface gráfica e comunicação aprovadas no CI; pipeline da versão beta portátil para Windows em validação. Validação física pendente.
+> **Estado do desenvolvimento.** LAB06 aprovado funcionalmente no Wokwi Web em modo educacional. A branch de desenvolvimento inclui a integração externa pela GUI; a beta.1 publicada usa a CLI para o Bridge.
 
 ## Funcionalidades e planejamento
 
@@ -11,7 +11,7 @@ Emulador educacional para desktop inspirado no inversor de frequência WEG CFW50
 - Entradas e saídas virtuais funcionais e injeção de falhas.
 - Distribuição portátil para Windows.
 - Interface em português brasileiro e inglês.
-- Exemplos de integração com ESP32.
+- Exemplos de integração com ESP32 e sessão opcional para Wokwi / IoT na tela Comunicação.
 
 ## Download e feedback
 
@@ -33,6 +33,7 @@ Os [laboratórios](labs/README.md) utilizam versões publicadas do VirtualDrive 
 | [Arquitetura de software](docs/architecture.md) | Componentes, concorrência, testes e empacotamento |
 | [Laboratório Modbus RTU](docs/rtu-lab.md) | Servidor serial e procedimento de teste físico |
 | [Transporte Modbus TCP](docs/tcp-transport.md) | Configuração TCP, ciclo de vida e verificação |
+| [Integração externa pela GUI](docs/bridge/gui-integration.md) | Sessões locais e Quick Tunnel, estados e validação |
 | [Bridge HTTP local](docs/bridge/local-validation.md) | Instalação, execução e ensaio com a beta.1 |
 | [Biblioteca Arduino do Bridge](libraries/VirtualDriveClient/README.md) | Cliente ESP32, exemplos e validação da Etapa 08.2 |
 | [Interface gráfica](docs/desktop-ui.md) | Bancada virtual, preferências e arquitetura da GUI |

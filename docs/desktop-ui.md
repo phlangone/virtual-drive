@@ -1,6 +1,6 @@
 # Interface gráfica
 
-**Etapa:** 05 — Bancada virtual
+**Etapas 05 e 08.6** — Bancada virtual e integração externa
 
 Instalar e executar a GUI desktop (Python 3.11 ou superior):
 
@@ -32,9 +32,15 @@ Modo remoto fixo; não exige servidor Modbus. DI1 gira/para, DI2 sentido (ON hor
 
 Preferências, geometria e escolhas de conexão persistem via Qt QSettings. Parâmetros e telemetria permanecem na sessão; importação/exportação persistente e decodificação exaustiva adiadas. Nomes dos parâmetros e opções suportadas são bilíngues; notas do catálogo e referências são apresentadas em português, independentemente do idioma selecionado. Mensagens de exceções de baixo nível podem permanecer em inglês.
 
+## Integração externa — Wokwi / IoT
+
+A tela Comunicação oferece um Bridge HTTP local e um modo Quick Tunnel. A sessão exige Modbus TCP ativo em `127.0.0.1`, Unit ID 1. A porta HTTP padrão é 8080 e a duração padrão é duas horas. No modo público, confirme o aviso e selecione o executável cloudflared se ele estiver fora do PATH.
+
+A seção apresenta o prazo da sessão e permite copiar URL e token temporários. A URL do túnel vem acompanhada do estado de alcance HTTPS ainda não verificado. Instale o extra `bridge` em conjunto com `gui` para habilitar o gerenciamento. [Instalação, ciclo de vida e validação manual](bridge/gui-integration.md)
+
 ## Concorrência
 
-Qt manipula widgets na thread principal. Uma thread dedicada com asyncio executa Session, DriveModel, adaptadores e relógio ocioso. Sinais Qt enfileirados carregam snapshots imutáveis; comandos são enfileirados para o proprietário, sem mutação direta do armazenamento pelos widgets. Encerramento aguarda assincronamente o fechamento do transporte ativo. Nenhuma configuração da rede é alterada.
+Qt manipula widgets na thread principal. Uma thread dedicada com asyncio executa Session, DriveModel, adaptadores e relógio ocioso. Sinais Qt enfileirados carregam snapshots imutáveis; comandos são enfileirados para o proprietário, sem mutação direta do armazenamento pelos widgets. Encerramento revoga a sessão externa, aguarda o fechamento do Bridge e do túnel e então fecha o transporte ativo. Nenhuma configuração da rede é alterada.
 
 ## Validação
 

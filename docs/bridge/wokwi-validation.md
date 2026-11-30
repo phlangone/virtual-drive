@@ -25,7 +25,7 @@ O [gateway público](https://docs.wokwi.com/guides/esp32-wifi#the-public-gateway
 
 ## Revisão 08.5.2 — Conexões e coleta
 
-O ensaio anterior do usuário confirmou Wi-Fi, NTP, HTTPS com verificação de identidade desativada e respostas HTTP 200 e 401. Na configuração com validação houve falha de handshake. O ciclo completo ainda aguarda ensaio.
+O ensaio anterior do usuário confirmou Wi-Fi, NTP, HTTPS com verificação de identidade desativada e respostas HTTP 200 e 401. Na configuração com validação houve falha de handshake. O usuário aprovou posteriormente o funcionamento do ciclo completo no modo educacional.
 
 1. Use `SHOW_REQUEST_TIMING = true` e mantenha as duas leituras por amostra. Registre o primeiro health com o campo “conexão nova”, as duas FC03 de telemetria e as escritas FC06/FC16. Separe os tempos das conexões novas e reutilizadas. O Serial também indica `chunked` ou `Content-Length`. Se nenhuma for reutilizada, confira o framing e o fechamento na conexão **ESP32 ↔ borda Cloudflare**. O keep-alive desse trecho é independente da conexão entre Cloudflare e Bridge.
 2. Capture os horários reais das mensagens do Serial e dos telegramas no Diagnóstico do VirtualDrive. Compare o tempo entre a intenção do comando e seu telegrama, a soma dos tempos simulados das duas FC03 e o maior intervalo real entre telegramas. A velocidade exibida no Wokwi ajuda a explicar a diferença. Preserve o P0806 durante a primeira comparação.
@@ -50,7 +50,13 @@ A negociação medida no servidor local ficou entre 1,3 e 4,3 ms. O teste confir
 - Compare no Wokwi a raiz oficial da cadeia observada com o conjunto de raízes do LAB06. Registre o resultado de um handshake isolado, sem token, tanto com o endpoint do túnel quanto com um endpoint de controle de cadeia conhecida. Preserve a configuração TLS 10/60/30 do cliente.
 - Para concluir a avaliação funcional, use o opt-in explícito do laboratório em uma sessão separada com token descartável. Sem autenticação do servidor, um intermediário pode interceptar os dados e usar o token. Encerre a sessão ao terminar.
 
-## Aceitação experimental
+## Aprovação funcional da 08.5
+
+Após a revisão 08.5.2, o usuário confirmou a compilação nativa no Wokwi Web gratuito, o funcionamento da VirtualDriveClient e o HTTPS em modo educacional sem autenticação da identidade do servidor. Confirmou reutilização de conexões, redução perceptível da latência, ciclo experimental completo, monitoramento contínuo e ação do watchdog após encerrar o Bridge.
+
+O usuário observou aproximadamente **512 ms simulados por requisição**. O número é uma observação no relógio do simulador. As medições formais de latência em tempo real, memória e a investigação do EOF no TLS com validação ficam no backlog.
+
+## Roteiro de repetição
 
 Use o roteiro do [LAB06](../../labs/06-wokwi/README.md#executar-o-ciclo). Registre se o build Web concluiu, a leitura inicial, as rampas, os dois sentidos, a parada e o monitoramento posterior. Compare os códigos de função e o intervalo real entre telegramas no Diagnóstico. Use os horários do PC para avaliar o watchdog. Oculte a URL e o token nas evidências.
 
@@ -60,4 +66,4 @@ Se quiser testar os controles de forma separada, encerre o ensaio nominal primei
 - **TLS.** Em outro sketch Web, sem token, use `WiFiClientSecure`, sincronize o relógio e conecte a endpoints controlados com cadeia confiável. Confirme sucesso no nome correto, falha com uma CA sem relação com a cadeia e falha com um hostname fora do SAN que apresente a mesma cadeia. Limite o diagnóstico ao handshake.
 - **Perda de comunicação.** Em uma sessão separada, encerre o Bridge durante o giro simulado e observe a ausência de novas transações e a reação do watchdog. Restabeleça o estado inicial na GUI antes de novo ensaio.
 
-A validação ponta a ponta com o Bridge, Quick Tunnel e beta.1 permanece pendente. Na 08.5.1, a biblioteca passou a usar o parser HTTP nativo e documentos JSON no heap. O ensaio com a stack padrão, incluindo medições de memória, está no [backlog técnico](backlog.md).
+A [Etapa 08.6](gui-integration.md) oferece a GUI como alternativa para iniciar e encerrar a sessão. As medições detalhadas da stack padrão e do heap estão no [backlog técnico](backlog.md).

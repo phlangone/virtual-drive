@@ -26,7 +26,9 @@ Se você já montou o LAB06, substitua o sketch e as duas abas da biblioteca pel
 ## Executar o ciclo
 
 1. Abra o VirtualDrive **v0.1.0-beta.1** com o motor parado. Aplique **Pronto para TCP** e inicie o servidor em `127.0.0.1:1502`, Unit ID 1. Confira P0403 = 60 Hz, P0313 = 1 e ajuste P0806 para 20 s como ponto de partida para o Wokwi. Abra o Diagnóstico e o gráfico. [Preparação da beta.1](../../docs/bridge/local-validation.md)
-2. Com o Bridge instalado e o executável oficial `cloudflared` no PATH, inicie a sessão no PowerShell 5.1 ou 7. A sessão de 15 min dá margem para a fila do Wokwi. Se o executável estiver fora do PATH, acrescente `--cloudflared-path` com o caminho do executável. [Instalação do Quick Tunnel](../../docs/bridge/cloudflare-tunnel.md)
+2. Na versão de desenvolvimento com a [Etapa 08.6](../../docs/bridge/gui-integration.md), abra **Comunicação → Integração externa — Wokwi / IoT**, escolha **Cloudflare Quick Tunnel** e inicie a sessão. Copie a URL e o token ao aparecer **Túnel iniciado**. Confirme o alcance HTTPS pela primeira leitura no Wokwi. Na beta.1 publicada, use a alternativa pela CLI abaixo.
+   
+   Com o Bridge instalado e o executável oficial `cloudflared` no PATH, inicie a sessão no PowerShell 5.1 ou 7. A sessão de 15 min dá margem para a fila do Wokwi. Se o executável estiver fora do PATH, acrescente `--cloudflared-path` com o caminho do executável. [Instalação do Quick Tunnel](../../docs/bridge/cloudflare-tunnel.md)
    
    ```powershell
    .\.venv\Scripts\python.exe -m virtualdrive.bridge --tunnel --session-ttl 900
@@ -43,7 +45,7 @@ Se você já montou o LAB06, substitua o sketch e as duas abas da biblioteca pel
 | Giro reverso por 12 s simulados | FC16 com `[19, 4096]` | P0681 = −4096, P0005 = 30,0 Hz e bit 8 de P0680 ativo |
 | Parada por rampa e observação por 7 s simulados | FC06 em P0684 com `18` | P0681 = 0, P0005 = 0 Hz e bit 8 de P0680 limpo |
 
-5. Após a parada, o sketch continua lendo status, velocidade e frequência. Termine com **Stop Simulation** e **Ctrl+C** no Bridge para invalidar a sessão. Restaure os placeholders antes de salvar ou compartilhar. Reiniciar a simulação com uma sessão válida inicia outro ensaio. Confira antes se o motor está parado.
+5. Após a parada, o sketch continua lendo status, velocidade e frequência. Termine com **Stop Simulation** e use **Encerrar sessão** na GUI ou **Ctrl+C** na CLI para invalidar a sessão. Restaure os placeholders antes de salvar ou compartilhar. Reiniciar a simulação com uma sessão válida inicia outro ensaio. Confira antes se o motor está parado.
 
 ## Quando algo falhar
 
@@ -57,4 +59,4 @@ Se você já montou o LAB06, substitua o sketch e as duas abas da biblioteca pel
 - Se você precisar isolar uma falha de handshake, use uma nova sessão de teste e altere `INSECURE_TLS_FOR_WOKWI` para `true`. Esse modo mantém a criptografia, mas permite que um intermediário se passe pelo servidor e obtenha o token. Use apenas dados fictícios e token descartável do simulador. Revogue a sessão ao terminar e restaure `false`. O modo padrão não muda sozinho.
 - Mantenha o watchdog usado na primeira coleta. Meça o intervalo real entre telegramas antes de ajustar P0806.
 
-O [roteiro complementar](../../docs/bridge/wokwi-validation.md) registra os riscos do SDK Web e os diagnósticos separados. O ensaio com simulação, túnel e beta.1 permanece pendente.
+O [roteiro complementar](../../docs/bridge/wokwi-validation.md) registra os riscos do SDK Web e os diagnósticos separados. O ensaio funcional da 08.5.2 com Wokwi Web, Quick Tunnel e beta.1 foi aprovado pelo usuário no modo educacional. O ensaio da abertura do túnel pela GUI é uma validação separada.
