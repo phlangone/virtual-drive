@@ -15,6 +15,9 @@ Rótulos dos terminais na bancada são neutros (DI1–DI4, DO1–DO2, AI1, AO1).
 ## Outras telas
 
 - **Parâmetros:** catálogo completo do subconjunto, filtro por grupo/busca, valor de engenharia e palavra bruta, acesso, opções suportadas, faixas e referências. Edições explícitas passam pelo loop proprietário e são rejeitadas quando não permitidas.
+
+![Editor de parâmetros](images/parameters.png)
+
 - **Comunicação:** porta/endereço/taxa/formato RTU ou endereço/porta/Unit ID TCP. Configurações seriais aplicadas ao iniciar servidor; alterações podem exigir reinício. Selecionar protocolo não altera fontes de comando. Aplicar perfil RTU/TCP em Preferências ou configurar manualmente. Exposição em rede exige confirmação.
 - **Diagnóstico:** captura RX/TX limitada, palavras de controle/estado bit a bit e histórico de alarmes/falhas da sessão. Entradas de captura são blocos brutos, não quadros decodificados. Histórico amostra transições, não é registro exaustivo do equipamento.
 - **Preferências:** troca imediata entre português brasileiro/inglês, temas claro/escuro e perfis de fábrica, DIO/AIO, RTU e TCP. Perfis substituem a configuração após confirmação, com servidor e motor parados.
@@ -30,6 +33,8 @@ Preferências, geometria e escolhas de conexão persistem via Qt QSettings. Par�
 Em Preferências, aplique **Pronto para RTU** ou **Pronto para TCP**, com o motor e o servidor parados. Configure o transporte em Comunicação e clique em **Iniciar servidor**. Apenas um transporte Modbus pode estar ativo por vez. Use os roteiros [RTU](rtu-lab.md) e [TCP](tcp-transport.md) para detalhes de configuração.
 
 Para Wokwi, a partir da beta.2, use TCP em 127.0.0.1, Unit ID 1 e uma porta livre (por exemplo 1502). Em **Integração externa — Wokwi / IoT**, selecione o modo local ou Quick Tunnel, escolha a duração e inicie a sessão. A URL e o token são temporários. Consulte o [guia do Bridge](bridge/README.md) e o [LAB06](../labs/06-wokwi/README.md).
+
+![Configuração Modbus TCP e integração externa](images/communication.png)
 
 ## Limitações
 

@@ -4,6 +4,8 @@ Simulador educacional de inversor de frequência inspirado no WEG CFW500, para d
 
 [Download](https://github.com/phlangone/virtual-drive/releases) · [Manual](docs/user-guide.md) · [Laboratórios](labs/README.md) · [Feedback](https://github.com/phlangone/virtual-drive/issues)
 
+![Bancada do VirtualDrive](docs/images/dashboard.png)
+
 ## Funcionalidades
 
 - Bancada virtual com IHM, parametrização, gráfico em tempo real e injeção de falhas.
@@ -27,6 +29,14 @@ flowchart LR
   T <-->|HTTP local| B["Bridge"]
   B <-->|Modbus TCP local| V
 ```
+
+## Demonstração — Wokwi
+
+Controle e monitoramento do inversor virtual com um ESP32 simulado.
+
+![Demonstração da integração com Wokwi](docs/images/wokwi-demo.gif)
+
+[Reproduza o exemplo no LAB06](labs/06-wokwi/README.md).
 
 ## Laboratórios
 
