@@ -19,8 +19,8 @@ STATES = {
     BridgeState.IDLE: ("Inactive", "Inativo"),
     BridgeState.STARTING: ("Starting…", "Inicializando…"),
     BridgeState.LOCAL: ("Local Bridge active", "Bridge local ativo"),
-    BridgeState.TUNNEL: ("Tunnel started · HTTPS reachability unverified",
-                         "Túnel iniciado · acesso HTTPS ainda não verificado"),
+    BridgeState.TUNNEL: ("Tunnel active · initial HTTPS access confirmed",
+                         "Túnel ativo · acesso HTTPS inicial confirmado"),
     BridgeState.STOPPING: ("Stopping…", "Encerrando…"),
     BridgeState.EXPIRED: ("Session expired", "Sessão expirada"),
     BridgeState.FAILED: ("Failed", "Falha"),
@@ -41,6 +41,8 @@ ISSUES = {
                             "Instale o cloudflared ou selecione o executável."),
     "cloudflared_version": ("Use the cloudflared version listed in the Quick Tunnel guide.",
                             "Use a versão do cloudflared indicada no guia do Quick Tunnel."),
+    "tunnel_unavailable": ("The external service is unavailable. You can try again.",
+                           "O serviço externo está indisponível. Você pode tentar novamente."),
     "tunnel": ("The tunnel failed. Check the connection and cloudflared setup.",
                "O túnel falhou. Confira a conexão e a configuração do cloudflared."),
 }
@@ -90,7 +92,7 @@ class ExternalIntegration(QGroupBox):
 
         self.start = QPushButton(self.t("Start session", "Iniciar sessão"))
         self.start.clicked.connect(window.start_bridge)
-        self.stop = QPushButton(self.t("End session", "Encerrar sessão"))
+        self.stop = QPushButton()
         self.stop.clicked.connect(window.stop_bridge)
         self.status = QLabel()
         self.status.setWordWrap(True)
@@ -174,6 +176,8 @@ class ExternalIntegration(QGroupBox):
         self.browse.setEnabled(self.binary.isEnabled())
         self.start.setEnabled(not busy and self.window.snapshot is not None)
         self.stop.setEnabled(state in ACTIVE or state is BridgeState.STARTING)
+        self.stop.setText(self.t("Cancel", "Cancelar") if state is BridgeState.STARTING
+                          else self.t("End session", "Encerrar sessão"))
 
     def update_countdown(self):
         status = self.window.bridge_status
@@ -191,7 +195,12 @@ class ExternalIntegration(QGroupBox):
 
     def refresh(self):
         status = self.window.bridge_status
-        self.status.setText(self.t(*STATES[status.state]) +
+        label = self.t(*STATES[status.state])
+        if status.state is BridgeState.STARTING and status.attempt:
+            label = self.t("Looking for an available tunnel… (attempt {} of {})",
+                           "Buscando túnel disponível… (tentativa {} de {})").format(
+                               status.attempt, status.total_attempts)
+        self.status.setText(label +
                             (f" · {self.t(*ISSUES[status.issue])}" if status.issue in ISSUES else ""))
         active = status.state in ACTIVE
         if not active:

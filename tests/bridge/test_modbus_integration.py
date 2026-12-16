@@ -451,3 +451,30 @@ def test_last_admission_gate_runs_at_pdu_send(monkeypatch):
                     await asyncio.gather(pending, return_exceptions=True)
 
     asyncio.run(scenario())
+
+
+def test_frequency_limits_write_scope():
+    async def scenario():
+        async with simulator() as (drive, adapter):
+            async with session(adapter.bound_port) as http:
+                for address, value in ((133, 50), (134, 600)):
+                    reply = await http.post(WRITE, json={"address": address, "value": value})
+                    assert reply.json() == {"ok": True, "address": address, "count": 1}
+                reply = await http.post(WRITE_MULTIPLE, json={"address": 133, "values": [60, 550]})
+                assert reply.json() == {"ok": True, "address": 133, "count": 2}
+                assert await read(http, 133, 2) == [60, 550]
+                assert drive.store.read_raw(133, 2) == [60, 550]
+
+                invalid = await http.post(WRITE, json={"address": 134, "value": 5001})
+                assert invalid.status_code == 422
+                assert await read(http, 133, 2) == [60, 550]
+
+                before = len(requests(adapter))
+                for address in (132, 135):
+                    assert (await http.post(WRITE, json={"address": address, "value": 1})).status_code == 403
+                assert (await http.post(WRITE_MULTIPLE, json={
+                    "address": 133, "values": [60, 550, 1],
+                })).status_code == 403
+                assert len(requests(adapter)) == before
+
+    asyncio.run(scenario())

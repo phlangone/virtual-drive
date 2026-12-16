@@ -40,8 +40,10 @@ Estados de modbus: unknown, connected, disconnected. Health apenas informa o est
 - Endereços PDU base zero; inteiro estrito 0–65535; sem offset +1. A API limita a leitura ao intervalo 0–849 (subconjunto atual do catálogo); o servidor decide se o endereço existe. Validar também o último endereço do intervalo.
 - Valores brutos inteiros estritos 0–65535; negativos, booleanos, floats, strings numéricas e campos desconhecidos são rejeitados. Complemento de dois é responsabilidade do cliente.
 - FC03: count 1–125. FC06: exatamente um valor. FC16: 1–123 valores contíguos.
-- Escopo de escrita restrito: P0100, P0101, P0684 e P0685 (rampas e comando/referência TCP do LAB05). Todo o intervalo de FC16 deve estar permitido antes do encaminhamento. O VirtualDrive valida escalas, limites de engenharia e permissões.
+- Escopo de escrita restrito: P0100, P0101 (rampas), P0133, P0134 (frequências mínima e máxima) e P0684, P0685 (comando e referência TCP do LAB05). Todo o intervalo de FC16 deve estar permitido antes do encaminhamento. O VirtualDrive valida escalas, limites de engenharia e permissões.
 - Não aceitar FC arbitrária, coils, broadcast, endereços de rede, alterações de identidade ou operações de administração.
+
+P0133 e P0134 usam os endereços 133 e 134 e escala de 0,1 Hz por unidade bruta. Por exemplo, `{"address":133,"values":[50,600]}` usa FC16 para configurar 5,0 Hz e 60,0 Hz. A API encaminha os valores brutos. A avaliação de consistência e a reação a parâmetros incompatíveis continuam no simulador.
 
 ## Erros
 

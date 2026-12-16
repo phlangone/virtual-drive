@@ -26,3 +26,5 @@ class BridgeStatus:
     url: str = field(default="", repr=False)
     token: str = field(default="", repr=False)
     issue: str = ""
+    attempt: int = 0
+    total_attempts: int = 0

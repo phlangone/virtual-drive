@@ -5,7 +5,7 @@ import asyncio
 import pytest
 
 pytest.importorskip("fastapi")
-pytest.importorskip("httpx")
+httpx = pytest.importorskip("httpx")
 
 from virtualdrive.bridge.session import SessionManager, SessionState
 
@@ -98,5 +98,42 @@ def test_invalidated_token_and_slow_body(app, http, backend, session_manager, se
             finally:
                 release.set()
                 await asyncio.gather(pending, return_exceptions=True)
+
+    asyncio.run(scenario())
+
+
+def test_preparation_credential_can_only_access_health(backend):
+    from virtualdrive.bridge.api import create_app
+
+    async def scenario():
+        now = [0]
+        session = SessionManager(10, clock=lambda: now[0])
+        assert session.prepare_tunnel(100)
+        token = session.start_probe()
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=create_app(session=session, backend=backend)),
+            base_url="http://127.0.0.1",
+        ) as client:
+            headers = {"Authorization": f"Bearer {token}"}
+            assert (await client.get("/api/v1/health", headers=headers)).status_code == 200
+            assert (await client.post("/api/v1/modbus/write", headers=headers, json={
+                "address": 133, "value": 50,
+            })).status_code == 401
+            assert not backend.calls and session.take_token() is None
+
+            expired = asyncio.create_task(session.wait_invalidated())
+            await asyncio.sleep(0)
+            now[0] = 91
+            assert session.activate_tunnel() and session.deadline == 101
+            assert (await client.get("/api/v1/health", headers=headers)).status_code == 401
+            final_token = session.take_token()
+            assert final_token != token
+            now[0] = 100  # O prazo anterior já passou.
+            assert session.accepts(final_token.encode())
+            await asyncio.sleep(0)
+            assert not expired.done()
+            now[0] = 101
+            assert session.state is SessionState.EXPIRED
+            await asyncio.wait_for(expired, 1)
 
     asyncio.run(scenario())
