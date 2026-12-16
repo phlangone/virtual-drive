@@ -29,6 +29,7 @@ if mode == '--version':
 if mode == 'kill':
     signal.signal(signal.SIGTERM, signal.SIG_IGN)
 if mode == 'exit':
+    print('2026-11-27T12:00:00Z ERR credencial-ficticia', file=sys.stderr, flush=True)
     sys.exit(7)
 if mode == 'oversized':
     print('x' * 10000, file=sys.stderr, flush=True)
@@ -146,7 +147,7 @@ def test_real_child_arguments_and_session_driven_shutdown(monkeypatch, reason, s
     ("normal", URL, "2000.1.1", "Instale"),
     ("late-exit", URL, tunnel.CLOUDFLARED_VERSION, "inesperadamente"),
 ])
-def test_failure_revokes_and_reaps(monkeypatch, mode, url, version, reason, simulated_readiness):
+def test_failure_revokes_and_reaps(monkeypatch, caplog, mode, url, version, reason, simulated_readiness):
     async def scenario():
         manager = SessionManager()
         child = ChildFactory(manager, mode, url, version)
@@ -157,6 +158,9 @@ def test_failure_revokes_and_reaps(monkeypatch, mode, url, version, reason, simu
         assert supervisor.state is tunnel.TunnelState.FAILED
         assert manager.state is SessionState.REVOKED
         assert reason in supervisor.reason
+        if mode == "exit":
+            assert "Linhas de erro do cloudflared: 1" in supervisor.reason
+            assert "credencial-ficticia" not in caplog.text
         if mode == "late-exit":
             assert announcements == [URL + "/api/v1"]
         elif mode != "duplicate":

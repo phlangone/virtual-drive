@@ -33,6 +33,7 @@ QUICK_URL = re.compile(rb"https://[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.trycloud
 METRICS_LINE = re.compile(
     rb"(?:[0-9TZ:.-]+ INF +)?Starting metrics server on 127\.0\.0\.1:([0-9]{1,5})/metrics"
 )
+ERROR_LINE = re.compile(rb"(?:[0-9TZ:.-]+ )?ERR ")
 logger = logging.getLogger(__name__)
 ENV_KEYS = ("SYSTEMROOT", "WINDIR", "TEMP", "TMP", "TMPDIR", "LANG", "LC_ALL")
 
@@ -206,10 +207,17 @@ class QuickTunnel:
         url = loop.create_future()
         metrics = loop.create_future()
         stage = "URL ou porta de métricas ausente"
+        error_lines = 0
+
+        def diagnostics():
+            return f" Linhas de erro do cloudflared: {error_lines}."
 
         async def scan(stream):
+            nonlocal error_lines
             while line := await stream.readline():
                 line = line.rstrip(b"\r\n")
+                if ERROR_LINE.match(line):
+                    error_lines += 1
                 row = BANNER_LINE.fullmatch(line)
                 if row and row[1].startswith((b"http:", b"https:")):
                     if url.done() or not QUICK_URL.fullmatch(row[1]):
@@ -254,7 +262,7 @@ class QuickTunnel:
                             raise TunnelError("Não foi possível ler a saída do cloudflared.") from None
                         tasks.remove(reader)
                     if exited in done or process.returncode is not None:
-                        raise TunnelError("O subprocesso cloudflared encerrou inesperadamente.")
+                        raise TunnelError("O subprocesso cloudflared encerrou inesperadamente." + diagnostics())
                     if validation in done:
                         address = validation.result()
                         if not self.session.activate_tunnel():
@@ -264,7 +272,7 @@ class QuickTunnel:
                         self.state = TunnelState.RUNNING
                         announce(address + "/api/v1")
         except TimeoutError:
-            raise TunnelError(f"Tempo limite na preparação ({stage}).") from None
+            raise TunnelError(f"Tempo limite na preparação ({stage})." + diagnostics()) from None
         finally:
             for task in (url, metrics, exited, validation, *readers):
                 task.cancel()
