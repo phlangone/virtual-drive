@@ -16,11 +16,11 @@ Simulador educacional de inversor de frequência inspirado no WEG CFW500, para d
 
 ## Comece a usar
 
-1. Baixe o ZIP Windows x64 da [versão mais recente](https://github.com/phlangone/virtual-drive/releases) e confira o SHA-256.
+1. Baixe o ZIP Windows x64 da [pré-release v0.1.0-beta.3](https://github.com/phlangone/virtual-drive/releases/tag/v0.1.0-beta.3) e confira o SHA-256.
 2. Extraia todo o pacote e execute **VirtualDrive.exe**.
 3. Escolha um perfil em **Preferências** e explore a Bancada.
 
-O pacote portátil não exige Python. As funcionalidades locais funcionam offline; a integração externa via Quick Tunnel requer internet. Consulte os recursos disponíveis na versão instalada: Bridge e cloudflared integrados à GUI fazem parte da beta.2 (em preparação até sua publicação).
+O pacote portátil não exige Python. As funcionalidades locais funcionam offline; a integração externa via Quick Tunnel requer internet. A beta.3 inclui o Bridge e o cloudflared integrados à GUI, espera pela disponibilidade do Quick Tunnel e permite ajustar P0133 e P0134 pelo Bridge.
 
 ```mermaid
 flowchart LR

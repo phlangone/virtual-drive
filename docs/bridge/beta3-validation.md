@@ -1,6 +1,8 @@
 # Validação experimental da beta.3 no Windows
 
-Use o ZIP Windows x64 gerado pelo CI da candidata. Baixe também o arquivo `.sha256`. Compare o valor com o resultado de `Get-FileHash -Algorithm SHA256 .\<nome-do-ZIP>` no PowerShell. Extraia todo o ZIP e abra `VirtualDrive.exe`.
+Em 17/12/2026, a validação experimental foi aprovada. O Quick Tunnel ficou disponível em cerca de dois minutos e o MVP de IIoT operou normalmente durante a sessão observada.
+
+Para repetir o ensaio, use o ZIP Windows x64 da [pré-release v0.1.0-beta.3](https://github.com/phlangone/virtual-drive/releases/tag/v0.1.0-beta.3). Baixe também o arquivo `.sha256`. Compare o valor com o resultado de `Get-FileHash -Algorithm SHA256 .\<nome-do-ZIP>` no PowerShell. Extraia todo o ZIP e abra `VirtualDrive.exe`.
 
 ## Provisionamento e ciclo de vida
 
