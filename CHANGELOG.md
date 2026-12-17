@@ -1,6 +1,6 @@
 # Histórico de alterações
 
-## 0.1.0-beta.3 — pré-lançamento (17/12/2026)
+## 0.1.0-beta.3 — 17/12/2026
 
 - Quick Tunnel com sondas de prontidão do conector, DNS e HTTPS autenticado antes de liberar as credenciais.
 - Quick Tunnel aguarda até quatro minutos pela disponibilidade do mesmo domínio após receber a URL. A busca admite até duas criações e encerra diante de HTTP 429 no provisionamento.
