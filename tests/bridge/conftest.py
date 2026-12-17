@@ -65,8 +65,9 @@ def http(app, headers):
 def simulated_readiness(monkeypatch):
     from virtualdrive.bridge import tunnel
 
-    async def ready(_url, _port, _token):
-        return None
+    async def ready(_url, _port, _token, report):
+        report("https")
+        return True
 
     monkeypatch.setattr(tunnel, "check_tunnel", ready)
     monkeypatch.setattr(tunnel, "CHECK_INTERVAL", 0.02)

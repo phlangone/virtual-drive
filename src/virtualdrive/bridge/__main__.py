@@ -38,8 +38,10 @@ class BridgeServer(ServiceServer):
         print(f"Token da sessão (copie para o cliente {audience}): {token}", flush=True)
 
     @staticmethod
-    def _print_progress(attempt, total):
-        print(f"Buscando túnel disponível… (tentativa {attempt} de {total})", file=sys.stderr, flush=True)
+    def _print_progress(progress):
+        if progress.stage == "requesting":
+            print(f"Solicitando Quick Tunnel ({progress.attempt}/{progress.total_attempts})…",
+                  file=sys.stderr, flush=True)
 
     @staticmethod
     def _print_failure(reason):

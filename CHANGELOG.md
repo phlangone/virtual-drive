@@ -3,7 +3,8 @@
 ## 0.1.0-beta.3 — candidata para validação
 
 - Quick Tunnel com sondas de prontidão do conector, DNS e HTTPS autenticado antes de liberar as credenciais.
-- Até cinco tentativas de provisionamento, com progresso e cancelamento na GUI. O prazo útil começa após a validação inicial.
+- Quick Tunnel aguarda até quatro minutos pela disponibilidade do mesmo domínio após receber a URL. A busca admite até duas criações e encerra diante de HTTP 429 no provisionamento.
+- A GUI indica a etapa, o tempo de espera e os diagnósticos sanitizados. O prazo útil começa após a validação inicial.
 - Escrita de P0133 (frequência mínima) e P0134 (frequência máxima) pelo Bridge HTTP v1, com a validação existente do simulador.
 
 ## 0.1.0-beta.2 — em preparação

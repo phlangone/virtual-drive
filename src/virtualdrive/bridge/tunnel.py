@@ -9,20 +9,25 @@ import stat
 import subprocess
 import sys
 import tempfile
+from dataclasses import replace
 from enum import Enum
 from pathlib import Path
+from time import monotonic
 
 from .security import LOOPBACK
 from .session import SessionState
+from .status import TunnelProgress
 from .tunnel_probe import check_tunnel
 
 
 CLOUDFLARED_VERSION = "2026.11.2"
-START_TIMEOUT = 30
-MAX_ATTEMPTS = 5
+URL_TIMEOUT = 30
+AVAILABILITY_TIMEOUT = 240
+PREPARATION_TIMEOUT = 570
+MAX_ATTEMPTS = 2
 RETRY_INTERVAL = 3
 CHECKS_REQUIRED = 3
-CHECK_INTERVAL = 2
+CHECK_INTERVAL = 5
 STOP_TIMEOUT = 3
 LINE_LIMIT = 4096
 VERSION_LINE = re.compile(rb"cloudflared version ([0-9.]+)(?: \(built [^\r\n]+\))?")
@@ -33,7 +38,8 @@ QUICK_URL = re.compile(rb"https://[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.trycloud
 METRICS_LINE = re.compile(
     rb"(?:[0-9TZ:.-]+ INF +)?Starting metrics server on 127\.0\.0\.1:([0-9]{1,5})/metrics"
 )
-ERROR_LINE = re.compile(rb"(?:[0-9TZ:.-]+ )?ERR ")
+PROVISIONING_STATUS = re.compile(rb"quick tunnel provisioning failed with status ([1-5][0-9]{2})\b", re.I)
+PROVISIONING_ERROR = re.compile(rb"quick tunnel provisioning failed|failed to (?:request|unmarshal) quick tunnel|failed to read quick-tunnel response", re.I)
 logger = logging.getLogger(__name__)
 ENV_KEYS = ("SYSTEMROOT", "WINDIR", "TEMP", "TMP", "TMPDIR", "LANG", "LC_ALL")
 
@@ -49,9 +55,10 @@ class TunnelState(Enum):
 class TunnelError(Exception):
     """Mensagem sanitizada para o operador."""
 
-    def __init__(self, message, code="tunnel"):
+    def __init__(self, message, code="tunnel", status=None):
         super().__init__(message)
         self.code = code
+        self.status = status
 
 
 def bundled_cloudflared():
@@ -88,14 +95,13 @@ class QuickTunnel:
         self.state = TunnelState.STOPPED
         self.reason = None
         self.failure_code = "tunnel"
+        self.progress = None
 
     def start(self, announce, *, progress=None):
         """Iniciar a supervisão após o servidor HTTP local estar pronto."""
         if self._task is not None:
             raise RuntimeError("A supervisão do túnel já foi iniciada.")
-        # Limitar a preparação separadamente, incluindo a versão e a limpeza dos filhos.
-        timeout = 5 + MAX_ATTEMPTS * (START_TIMEOUT + 3 * STOP_TIMEOUT + RETRY_INTERVAL)
-        if self.session.prepare_tunnel(timeout):
+        if self.session.prepare_tunnel(PREPARATION_TIMEOUT):
             self.state = TunnelState.STARTING
             self._task = asyncio.create_task(self._run(announce, progress))
 
@@ -130,6 +136,7 @@ class QuickTunnel:
             await self._stop(process)
 
     async def _run(self, announce, progress):
+        deadline = asyncio.get_running_loop().time() + PREPARATION_TIMEOUT
         try:
             check_default_config(Path.home())
             candidate = self.binary or bundled_cloudflared() or shutil.which("cloudflared")
@@ -142,13 +149,15 @@ class QuickTunnel:
             with tempfile.TemporaryDirectory(prefix="virtualdrive-tunnel-") as directory:
                 config = Path(directory) / "config.yml"
                 config.write_text("{}\n", encoding="ascii")
-                await self._read_version(str(binary), directory)
-                await self._try_tunnels(str(binary), directory, config, announce, progress)
+                async with asyncio.timeout_at(deadline):
+                    await self._read_version(str(binary), directory)
+                await self._try_tunnels(str(binary), directory, config, announce, progress, deadline)
         except TunnelError as exc:
             self.reason = str(exc)
             self.failure_code = exc.code
         except TimeoutError:
             self.reason = "Tempo limite ao iniciar ou encerrar o cloudflared."
+            self.failure_code = "global_timeout" if asyncio.get_running_loop().time() >= deadline else "tunnel"
         except FileNotFoundError:
             self.reason = "O executável cloudflared não está disponível."
             self.failure_code = "cloudflared_missing"
@@ -158,125 +167,177 @@ class QuickTunnel:
             self.session.revoke()
             self.state = TunnelState.FAILED if self.reason else TunnelState.STOPPED
 
-    async def _try_tunnels(self, binary, directory, config, announce, progress):
+    def _publish(self, callback, **changes):
+        update = replace(self.progress, **changes)
+        if update != self.progress:
+            self.progress = update
+            if callback is not None:
+                callback(update)
+
+    async def _try_tunnels(self, binary, directory, config, announce, progress, deadline):
         origin = f"{LOOPBACK}:{self.port}"
+        loop = asyncio.get_running_loop()
+        preparation_started = monotonic()
         revoked = asyncio.create_task(self.session.wait_invalidated())
         try:
             for attempt in range(1, MAX_ATTEMPTS + 1):
+                if loop.time() >= deadline:
+                    raise TunnelError("Tempo limite global de preparação.", "global_timeout")
                 token = self.session.start_probe()
                 if token is None:
                     return
+                self.progress = TunnelProgress(attempt, MAX_ATTEMPTS, monotonic(), previous=self.progress)
                 if progress is not None:
-                    progress(attempt, MAX_ATTEMPTS)
-                deadline = asyncio.get_running_loop().time() + START_TIMEOUT
-                process = await self._launch(
-                    binary, "tunnel", "--config", str(config), "--no-autoupdate",
-                    "--metrics", f"{LOOPBACK}:0", "--management-diagnostics=false",
-                    "--loglevel", "info", "--grace-period", "2s",
-                    "--url", f"http://{origin}", "--http-host-header", origin,
-                    directory=directory,
-                )
+                    progress(self.progress)
+                url_deadline = loop.time() + URL_TIMEOUT
+                async with asyncio.timeout_at(min(url_deadline, deadline)):
+                    process = await self._launch(
+                        binary, "tunnel", "--config", str(config), "--no-autoupdate",
+                        "--metrics", f"{LOOPBACK}:0", "--management-diagnostics=false",
+                        "--loglevel", "info", "--grace-period", "2s",
+                        "--url", f"http://{origin}", "--http-host-header", origin,
+                        directory=directory,
+                    )
                 try:
-                    await self._monitor(process, token, deadline, revoked, announce)
+                    def available(url):
+                        self._publish(None, total_at=monotonic() - preparation_started)
+                        announce(url)
+
+                    await self._monitor(process, token, url_deadline, deadline, revoked, available, progress)
+                    if self.progress.ended_at is None:
+                        self._publish(None, ended_at=monotonic() - self.progress.started)
                     return
                 except TunnelError as exc:
-                    # Apenas mensagens fixas, sem copiar stdout/stderr, URL ou credenciais.
+                    changes = {"ended_at": monotonic() - self.progress.started}
+                    if not self.progress.issue or exc.code not in ("availability_timeout", "global_timeout"):
+                        changes.update(issue=exc.code, http_status=exc.status)
+                    self._publish(progress if self.state is TunnelState.STARTING else None, **changes)
                     logger.warning("Quick Tunnel %d/%d: %s", attempt, MAX_ATTEMPTS, exc)
-                    if self.state is TunnelState.RUNNING:
+                    retry = exc.code in ("process_exited", "provisioning_failed", "availability_timeout", "tunnel_metrics")
+                    if self.state is TunnelState.RUNNING or not retry or attempt == MAX_ATTEMPTS:
+                        self.session.revoke()
                         raise
-                    if attempt == MAX_ATTEMPTS:
-                        raise TunnelError(
-                            f"Serviço externo indisponível após {attempt} tentativa(s). {exc}",
-                            "tunnel_unavailable",
-                        ) from None
                 finally:
                     self.session.stop_probe()
-                    if self.state is TunnelState.RUNNING or attempt == MAX_ATTEMPTS:
+                    if self.state is TunnelState.RUNNING:
                         self.session.revoke()
                         self.state = TunnelState.STOPPING
                     await self._stop(process)
-                await asyncio.wait({revoked}, timeout=RETRY_INTERVAL)
-                if self.session.state is not SessionState.ACTIVE:
-                    return
+                await asyncio.wait({revoked}, timeout=min(RETRY_INTERVAL, max(0, deadline - loop.time())))
         finally:
             revoked.cancel()
             await asyncio.gather(revoked, return_exceptions=True)
 
-    async def _monitor(self, process, token, deadline, revoked, announce):
+    async def _monitor(self, process, token, url_deadline, global_deadline, revoked, announce, progress):
         loop = asyncio.get_running_loop()
         url = loop.create_future()
         metrics = loop.create_future()
-        stage = "URL ou porta de métricas ausente"
-        error_lines = 0
+        phase_deadline = url_deadline
+        successes = 0
 
-        def diagnostics():
-            return f" Linhas de erro do cloudflared: {error_lines}."
+        def report(stage, issue="", status=None):
+            changes = {"stage": stage}
+            if issue:
+                changes.update(issue=issue, http_status=status)
+            if stage == "https" and self.progress.dns_at is None:
+                changes["dns_at"] = monotonic() - self.progress.started
+            self._publish(progress, **changes)
 
         async def scan(stream):
-            nonlocal error_lines
             while line := await stream.readline():
                 line = line.rstrip(b"\r\n")
-                if ERROR_LINE.match(line):
-                    error_lines += 1
+                if provision := PROVISIONING_STATUS.search(line):
+                    status = int(provision[1])
+                    code = "provisioning_rate_limit" if status == 429 else "provisioning_failed"
+                    raise TunnelError(f"Provisionamento do Quick Tunnel retornou HTTP {status}.", code, status)
+                if PROVISIONING_ERROR.search(line):
+                    raise TunnelError("Falha ao provisionar o Quick Tunnel.", "provisioning_failed")
                 row = BANNER_LINE.fullmatch(line)
                 if row and row[1].startswith((b"http:", b"https:")):
                     if url.done() or not QUICK_URL.fullmatch(row[1]):
-                        raise TunnelError("URL do Quick Tunnel inválida ou duplicada.")
-                    url.set_result(row[1].decode("ascii"))
+                        raise TunnelError("URL do Quick Tunnel inválida ou duplicada.", "tunnel_url")
+                    url.set_result((row[1].decode("ascii"), loop.time()))
                 row = METRICS_LINE.fullmatch(line)
                 if row and not metrics.done() and 1 <= (port := int(row[1])) <= 65535:
                     metrics.set_result(port)
 
         async def validate():
-            nonlocal stage
-            address = await url
+            nonlocal successes
+            address, _ = await url
             port = await metrics
-            successes = 0
-            stage = "verificação do conector, DNS e HTTPS"
             while True:
-                failure = await check_tunnel(address, port, token)
-                if failure is None:
+                if await check_tunnel(address, port, token, report):
                     successes += 1
+                    https_at = self.progress.https_at
+                    if https_at is None:
+                        https_at = monotonic() - self.progress.started
+                    self._publish(progress, issue="", http_status=None, https_at=https_at)
                     if successes == CHECKS_REQUIRED:
                         return address
-                    stage = "confirmações consecutivas insuficientes"
                 else:
                     successes = 0
-                    stage = f"falha em {failure}"
                 await asyncio.sleep(CHECK_INTERVAL)
 
         exited = asyncio.create_task(process.wait())
-        validation = asyncio.create_task(validate())
         readers = {asyncio.create_task(scan(stream)) for stream in (process.stdout, process.stderr)}
-        tasks = {exited, validation, *readers}
+        tasks = {exited, url, *readers}
+        validation = None
         try:
-            async with asyncio.timeout_at(deadline) as startup:
+            async with asyncio.timeout_at(min(phase_deadline, global_deadline)) as startup:
                 while True:
                     done, _ = await asyncio.wait(tasks | {revoked}, return_when=asyncio.FIRST_COMPLETED)
                     if revoked in done or self.session.state is not SessionState.ACTIVE:
+                        if self.state is TunnelState.STARTING and loop.time() >= global_deadline:
+                            raise TunnelError("Tempo limite global de preparação.", "global_timeout")
                         return
+                    child_exited = exited in done or process.returncode is not None
+                    if child_exited:
+                        # Ler o erro final antes de decidir se é seguro criar outro túnel.
+                        await asyncio.gather(*readers, return_exceptions=True)
+                        done.update(readers)
                     for reader in done & readers:
                         try:
                             reader.result()
                         except ValueError:
                             raise TunnelError("Não foi possível ler a saída do cloudflared.") from None
-                        tasks.remove(reader)
-                    if exited in done or process.returncode is not None:
-                        raise TunnelError("O subprocesso cloudflared encerrou inesperadamente." + diagnostics())
-                    if validation in done:
+                        tasks.discard(reader)
+                    if child_exited:
+                        raise TunnelError("O subprocesso cloudflared encerrou inesperadamente.", "process_exited")
+                    if url in done:
+                        _, captured = url.result()
+                        phase_deadline = captured + AVAILABILITY_TIMEOUT
+                        startup.reschedule(min(phase_deadline, global_deadline))
+                        self._publish(progress, stage="connector", url_at=monotonic() - self.progress.started)
+                        validation = asyncio.create_task(validate())
+                        tasks.remove(url)
+                        tasks.add(validation)
+                    if validation is not None and validation in done:
                         address = validation.result()
                         if not self.session.activate_tunnel():
                             return
                         startup.reschedule(None)
                         tasks.remove(validation)
                         self.state = TunnelState.RUNNING
+                        elapsed = monotonic() - self.progress.started
+                        self._publish(None, stage="ready", ready_at=elapsed, ended_at=elapsed)
                         announce(address + "/api/v1")
         except TimeoutError:
-            raise TunnelError(f"Tempo limite na preparação ({stage})." + diagnostics()) from None
+            if global_deadline <= phase_deadline:
+                error = TunnelError("Tempo limite global de preparação.", "global_timeout")
+            elif not url.done():
+                error = TunnelError("Tempo limite para obter a URL do Quick Tunnel.", "tunnel_url")
+            elif not metrics.done():
+                error = TunnelError("Tempo limite para obter a porta local de métricas.", "tunnel_metrics")
+            else:
+                error = TunnelError("Tempo limite de disponibilidade do Quick Tunnel.", "availability_timeout")
+            raise error from None
         finally:
-            for task in (url, metrics, exited, validation, *readers):
+            cleanup = {url, metrics, exited, *readers}
+            if validation is not None:
+                cleanup.add(validation)
+            for task in cleanup:
                 task.cancel()
-            await asyncio.gather(exited, validation, *readers, return_exceptions=True)
+            await asyncio.gather(*cleanup, return_exceptions=True)
 
     async def _stop(self, process):
         async def discard(stream):

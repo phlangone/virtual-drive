@@ -161,7 +161,7 @@ def test_port_unavailable_and_stopping_modbus(window):
     assert window.bridge_status.issue == "modbus"
 
 
-@pytest.mark.parametrize("child_mode", ["normal", "silent", "exit", "late-exit"])
+@pytest.mark.parametrize("child_mode", ["normal", "silent", "exit", "late-exit", "rate-limited"])
 def test_tunnel_and_window_close(window, monkeypatch, tmp_path, child_mode, simulated_readiness):
     children = []
 
@@ -179,9 +179,13 @@ def test_tunnel_and_window_close(window, monkeypatch, tmp_path, child_mode, simu
         wait_state(window, BridgeState.TUNNEL)
         assert window.bridge_status.url == URL + "/api/v1"
         assert "acesso HTTPS inicial confirmado" in window.communication.external.status.text()
-    if child_mode in ("exit", "late-exit"):
+    if child_mode in ("exit", "late-exit", "rate-limited"):
         wait_state(window, BridgeState.FAILED)
-        assert window.bridge_status.issue == ("tunnel_unavailable" if child_mode == "exit" else "tunnel")
+        assert window.bridge_status.issue == (
+            "provisioning_rate_limit" if child_mode == "rate-limited" else "process_exited")
+        if child_mode == "rate-limited":
+            assert "limitou temporariamente" in window.communication.external.status.text()
+            assert "HTTP 429" in window.communication.external.tunnel_details.text()
         assert not window.communication.external.token.text()
     else:
         wait_for(lambda: children and len(children[0].children) == 2)

@@ -107,13 +107,14 @@ class BridgeService:
                                    tunnel_progress=self._searching)
         self._stopping = False
 
-    def _searching(self, attempt, total_attempts):
-        self.notify(BridgeStatus(BridgeState.STARTING, attempt=attempt, total_attempts=total_attempts))
+    def _searching(self, progress):
+        self.notify(BridgeStatus(BridgeState.STARTING, tunnel_progress=progress))
 
     def _ready(self, url, token):
         state = BridgeState.TUNNEL if url else BridgeState.LOCAL
         self.notify(BridgeStatus(state, self.session.deadline,
-                                 url or f"http://{LOOPBACK}:{self.port}/api/v1", token))
+                                 url or f"http://{LOOPBACK}:{self.port}/api/v1", token,
+                                 tunnel_progress=self.tunnel.progress if self.tunnel else None))
 
     def stop(self):
         """Revogar no mesmo turno antes de aguardar qualquer limpeza."""
@@ -173,4 +174,5 @@ class BridgeService:
             state = BridgeState.FAILED
         elif self.session.state is SessionState.EXPIRED:
             state = BridgeState.EXPIRED
-        self.notify(BridgeStatus(state, issue=issue))
+        self.notify(BridgeStatus(state, issue=issue,
+                                 tunnel_progress=self.tunnel.progress if self.tunnel else None))

@@ -16,7 +16,7 @@ flowchart LR
 2. Em Comunicação, inicie Modbus TCP em 127.0.0.1, Unit ID 1, porta livre (ex.: 1502).
 3. Em **Integração externa — Wokwi / IoT**, escolha **Somente local** ou **Cloudflare Quick Tunnel**. A porta HTTP padrão é 8080 e a sessão padrão dura duas horas.
 4. Inicie a sessão; para Quick Tunnel, confirme o aviso. O pacote Windows portátil inclui cloudflared. Na execução pelo Python, selecione o binário oficial quando necessário.
-5. No modo público, acompanhe **Buscando túnel disponível…**. Você pode cancelar enquanto o Bridge verifica o alcance HTTPS e tenta novamente, se necessário. Copie a URL (incluindo /api/v1) e o token quando aparecerem. O contador da sessão começa nesse momento.
+5. No modo público, acompanhe o estágio e o tempo decorrido na busca do túnel. Você pode cancelar enquanto o Bridge aguarda o DNS e verifica o alcance HTTPS. Copie a URL (incluindo /api/v1) e o token quando aparecerem. O contador da sessão começa nesse momento.
 6. Ao terminar, encerre a sessão. O servidor Modbus continua ativo. Expiração, parada/pausa do Modbus, falha do túnel ou fechamento do aplicativo também revogam a sessão.
 
 ## API e biblioteca

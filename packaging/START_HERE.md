@@ -10,7 +10,7 @@
 ## Conecte o Wokwi
 
 1. Em **Comunicação → Integração externa — Wokwi / IoT**, selecione **Cloudflare Quick Tunnel**, defina a duração e clique em **Iniciar sessão**. Confirme o aviso de acesso público autenticado. A seleção do cloudflared pode ficar vazia porque ele já vem incluído.
-2. Aguarde **Túnel ativo**. Durante **Buscando túnel disponível…**, você pode cancelar a busca. Depois da validação inicial, copie a URL e o token para `BRIDGE_URL` e `SESSION_TOKEN` no sketch do LAB06. Mantenha os placeholders no projeto compartilhado.
+2. Aguarde **Sessão disponível**. A GUI mostra a etapa e o tempo decorrido, e permite cancelar a busca. Depois da validação inicial, copie a URL e o token para `BRIDGE_URL` e `SESSION_TOKEN` no sketch do LAB06. Mantenha os placeholders no projeto compartilhado.
 3. Clique em **Start Simulation** no Wokwi. Acompanhe o ciclo pelo Serial e pelo Diagnóstico do VirtualDrive.
 4. Clique em **Encerrar sessão** ao terminar. A sessão expira automaticamente e também termina se o Modbus parar ou se a aplicação for fechada.
 
