@@ -14,7 +14,7 @@ from .tunnel import QuickTunnel, TunnelState
 
 
 class BridgeServer(uvicorn.Server):
-    def __init__(self, app, session, port, *, tunnel=None, announce=None, tunnel_failed=None):
+    def __init__(self, app, session, port, *, tunnel=None, announce=None, tunnel_failed=None, tunnel_progress=None):
         super().__init__(uvicorn.Config(
             app, host=LOOPBACK, port=port, workers=1, http="h11", ws="none",
             proxy_headers=False, access_log=False, log_level="error", log_config=None,
@@ -27,6 +27,7 @@ class BridgeServer(uvicorn.Server):
         self.stopped = False
         self.announce = announce
         self.tunnel_failed = tunnel_failed
+        self.tunnel_progress = tunnel_progress
 
     async def startup(self, sockets=None):
         try:
@@ -44,7 +45,7 @@ class BridgeServer(uvicorn.Server):
         if self.tunnel is None:
             self._show_credentials()
         else:
-            self.tunnel.start(self._show_credentials)
+            self.tunnel.start(self._show_credentials, progress=self.tunnel_progress)
 
     def _show_credentials(self, url=None):
         if self.should_exit or (token := self.session.take_token()) is None:
@@ -102,13 +103,18 @@ class BridgeService:
         self.session = SessionManager(ttl)
         self.tunnel = tunnel_factory(self.session, http_port, binary=binary) if use_tunnel else None
         app = create_app(session=self.session, modbus_port=modbus_port, no_transform=use_tunnel)
-        self.server = BridgeServer(app, self.session, http_port, tunnel=self.tunnel, announce=self._ready)
+        self.server = BridgeServer(app, self.session, http_port, tunnel=self.tunnel, announce=self._ready,
+                                   tunnel_progress=self._searching)
         self._stopping = False
+
+    def _searching(self, progress):
+        self.notify(BridgeStatus(BridgeState.STARTING, tunnel_progress=progress))
 
     def _ready(self, url, token):
         state = BridgeState.TUNNEL if url else BridgeState.LOCAL
         self.notify(BridgeStatus(state, self.session.deadline,
-                                 url or f"http://{LOOPBACK}:{self.port}/api/v1", token))
+                                 url or f"http://{LOOPBACK}:{self.port}/api/v1", token,
+                                 tunnel_progress=self.tunnel.progress if self.tunnel else None))
 
     def stop(self):
         """Revogar no mesmo turno antes de aguardar qualquer limpeza."""
@@ -132,7 +138,7 @@ class BridgeService:
         watcher = None
         try:
             if self.session.state is SessionState.ACTIVE:
-                self.notify(BridgeStatus(BridgeState.STARTING, self.session.deadline))
+                self.notify(BridgeStatus(BridgeState.STARTING, None if self.tunnel else self.session.deadline))
                 with socket.socket() as listener:
                     try:
                         if os.name == "nt":
@@ -168,4 +174,5 @@ class BridgeService:
             state = BridgeState.FAILED
         elif self.session.state is SessionState.EXPIRED:
             state = BridgeState.EXPIRED
-        self.notify(BridgeStatus(state, issue=issue))
+        self.notify(BridgeStatus(state, issue=issue,
+                                 tunnel_progress=self.tunnel.progress if self.tunnel else None))

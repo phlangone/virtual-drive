@@ -28,14 +28,20 @@ class BridgeServer(ServiceServer):
 
     def __init__(self, app, session, port, *, tunnel=None):
         super().__init__(app, session, port, tunnel=tunnel, announce=self._print_credentials,
-                         tunnel_failed=self._print_failure)
+                         tunnel_failed=self._print_failure, tunnel_progress=self._print_progress)
 
     @staticmethod
     def _print_credentials(url, token):
         if url:
-            print(f"URL HTTPS detectada (prontidão ainda não verificada): {url}", flush=True)
+            print(f"URL HTTPS com acesso inicial confirmado: {url}", flush=True)
         audience = "autorizado" if url else "local"
         print(f"Token da sessão (copie para o cliente {audience}): {token}", flush=True)
+
+    @staticmethod
+    def _print_progress(progress):
+        if progress.stage == "requesting":
+            print(f"Solicitando Quick Tunnel ({progress.attempt}/{progress.total_attempts})…",
+                  file=sys.stderr, flush=True)
 
     @staticmethod
     def _print_failure(reason):

@@ -7,6 +7,7 @@ O Bridge é destinado exclusivamente ao simulador educacional. Não conecte o se
 - HTTP e destino Modbus em 127.0.0.1. Unit ID 1 e identidade FC43 verificada; essa identificação não é autenticação criptográfica.
 - Token aleatório de 256 bits, comparação em tempo constante e TTL absoluto monotônico (7200 s por padrão, 10–28800 s na CLI). O token não é persistido pela aplicação nem enviado em URL. Quem o obtém pode executar as operações autorizadas durante a validade.
 - Revogação precede a limpeza dos recursos. A autorização é revalidada antes do PDU; uma troca já transmitida pode terminar. Não há reenvio automático. Uma escrita sem confirmação pode ter sido aplicada.
+- Durante a preparação do túnel, a autenticação aceita apenas uma credencial de sonda por tentativa, restrita a `GET /api/v1/health`. Ela é descartada antes de encerrar o filho ou liberar o token da sessão. O prazo útil começa depois da confirmação de alcance.
 - O Quick Tunnel só é aberto por ação explícita. A Cloudflare termina o TLS público e integra a fronteira de confiança. A URL não é estável e não há SLA. O agente é iniciado com origem/Host em loopback, configuração isolada e atualização automática desabilitada.
 - Em encerramento abrupto do sistema, confira se o processo cloudflared do teste terminou. O watchdog controla a reação do motor; não é função de segurança industrial.
 

@@ -63,7 +63,8 @@ class RequestGuard:
 
         values = request.headers.getlist("authorization")
         scheme, _, supplied = (values[0] if len(values) == 1 else "").partition(" ")
-        if scheme.lower() != "bearer" or not self.session.accepts(supplied.encode("latin-1")):
+        health = request.method == "GET" and request.scope["path"] == "/api/v1/health"
+        if scheme.lower() != "bearer" or not self.session.accepts(supplied.encode("latin-1"), health=health):
             return "unauthorized" if self.rejected.acquire() else "rate_limited"
         if not self.authenticated.acquire():
             return "rate_limited"

@@ -161,8 +161,8 @@ def test_port_unavailable_and_stopping_modbus(window):
     assert window.bridge_status.issue == "modbus"
 
 
-@pytest.mark.parametrize("child_mode", ["normal", "silent", "exit", "late-exit"])
-def test_tunnel_and_window_close(window, monkeypatch, tmp_path, child_mode):
+@pytest.mark.parametrize("child_mode", ["normal", "silent", "exit", "late-exit", "rate-limited"])
+def test_tunnel_and_window_close(window, monkeypatch, tmp_path, child_mode, simulated_readiness):
     children = []
 
     def mock_tunnel(manager, port, *, binary):
@@ -171,22 +171,35 @@ def test_tunnel_and_window_close(window, monkeypatch, tmp_path, child_mode):
         return tunnel.QuickTunnel(manager, port, binary=sys.executable, spawn=factory)
 
     monkeypatch.setattr(tunnel.Path, "home", lambda: tmp_path)
+    monkeypatch.setattr(tunnel, "MAX_ATTEMPTS", 1)
     monkeypatch.setattr(service, "BridgeService", partial(service.BridgeService, tunnel_factory=mock_tunnel))
     monkeypatch.setattr(QMessageBox, "question", lambda *args: QMessageBox.StandardButton.Yes)
     port = start(window, use_tunnel=True)
     if child_mode in ("normal", "late-exit"):
         wait_state(window, BridgeState.TUNNEL)
         assert window.bridge_status.url == URL + "/api/v1"
-        assert "ainda não verificado" in window.communication.external.status.text()
-    if child_mode in ("exit", "late-exit"):
+        assert "acesso HTTPS inicial confirmado" in window.communication.external.status.text()
+    if child_mode in ("exit", "late-exit", "rate-limited"):
         wait_state(window, BridgeState.FAILED)
-        assert window.bridge_status.issue == "tunnel"
+        assert window.bridge_status.issue == (
+            "provisioning_rate_limit" if child_mode == "rate-limited" else "process_exited")
+        if child_mode == "rate-limited":
+            assert "limitou temporariamente" in window.communication.external.status.text()
+            assert "HTTP 429" in window.communication.external.tunnel_details.text()
         assert not window.communication.external.token.text()
     else:
         wait_for(lambda: children and len(children[0].children) == 2)
         if child_mode == "silent":
             assert window.bridge_status.state is BridgeState.STARTING
-            assert not window.communication.external.start.isEnabled()
+            panel = window.communication.external
+            assert not panel.start.isEnabled()
+            assert panel.stop.isEnabled()
+            wait_for(lambda: "tentativa 1 de 1" in panel.status.text())
+            assert not panel.url.text() and not panel.token.text()
+            assert window.bridge_status.deadline is None
+            assert panel.stop.text() == "Cancelar"
+            panel.stop.click()
+            wait_state(window, BridgeState.IDLE)
         window.close()
         wait_for(lambda: window._closed)
         assert children[0].signals

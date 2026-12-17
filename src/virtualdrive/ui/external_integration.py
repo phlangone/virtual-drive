@@ -3,7 +3,7 @@
 from math import ceil
 from time import monotonic
 
-from PySide6.QtCore import QTime, QTimer
+from PySide6.QtCore import Qt, QTime, QTimer
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QFileDialog, QFormLayout, QGroupBox,
     QHBoxLayout, QLabel, QLineEdit, QPushButton, QSpinBox, QTimeEdit, QWidget,
@@ -19,8 +19,8 @@ STATES = {
     BridgeState.IDLE: ("Inactive", "Inativo"),
     BridgeState.STARTING: ("Starting…", "Inicializando…"),
     BridgeState.LOCAL: ("Local Bridge active", "Bridge local ativo"),
-    BridgeState.TUNNEL: ("Tunnel started · HTTPS reachability unverified",
-                         "Túnel iniciado · acesso HTTPS ainda não verificado"),
+    BridgeState.TUNNEL: ("Session ready · initial HTTPS access confirmed",
+                         "Sessão disponível · acesso HTTPS inicial confirmado"),
     BridgeState.STOPPING: ("Stopping…", "Encerrando…"),
     BridgeState.EXPIRED: ("Session expired", "Sessão expirada"),
     BridgeState.FAILED: ("Failed", "Falha"),
@@ -41,8 +41,30 @@ ISSUES = {
                             "Instale o cloudflared ou selecione o executável."),
     "cloudflared_version": ("Use the cloudflared version listed in the Quick Tunnel guide.",
                             "Use a versão do cloudflared indicada no guia do Quick Tunnel."),
+    "provisioning_rate_limit": ("Cloudflare temporarily limited tunnel creation. Wait before trying again.",
+                                "A Cloudflare limitou temporariamente a criação de túneis. Aguarde antes de tentar novamente."),
+    "provisioning_failed": ("The tunnel provisioning request failed.", "A solicitação de criação do túnel falhou."),
+    "tunnel_url": ("Could not obtain a valid tunnel URL in time.", "Não foi possível obter uma URL válida a tempo."),
+    "tunnel_metrics": ("Timed out waiting for the local metrics port.", "Tempo limite para obter a porta local de métricas."),
+    "availability_timeout": ("Timed out waiting for public access.", "Tempo limite para disponibilizar o acesso público."),
+    "global_timeout": ("Preparation time limit reached.", "Limite global de preparação atingido."),
+    "process_exited": ("The cloudflared process exited unexpectedly.", "O processo cloudflared encerrou inesperadamente."),
+    "connector_unavailable": ("Cloudflare connector is not ready.", "Conector da Cloudflare indisponível."),
+    "dns_name_not_found": ("Public hostname not found by DNS.", "Nome público não encontrado no DNS."),
+    "dns_failure": ("DNS lookup failed.", "Falha na resolução DNS."),
+    "tcp_tls_failure": ("Public TCP/TLS connection failed.", "Falha na conexão TCP/TLS pública."),
+    "health_authentication": ("The health check credential was rejected.", "A credencial da sonda foi rejeitada."),
+    "health_response": ("Unexpected response from the health check.", "Resposta inesperada da sonda HTTPS."),
     "tunnel": ("The tunnel failed. Check the connection and cloudflared setup.",
                "O túnel falhou. Confira a conexão e a configuração do cloudflared."),
+}
+
+
+TUNNEL_STAGES = {
+    "requesting": ("Requesting Quick Tunnel…", "Solicitando Quick Tunnel…"),
+    "connector": ("Connecting to Cloudflare…", "Estabelecendo conexão com a Cloudflare…"),
+    "dns": ("Waiting for the public hostname…", "Aguardando disponibilização do domínio público…"),
+    "https": ("Validating HTTPS access…", "Validando acesso HTTPS…"),
 }
 
 
@@ -90,7 +112,7 @@ class ExternalIntegration(QGroupBox):
 
         self.start = QPushButton(self.t("Start session", "Iniciar sessão"))
         self.start.clicked.connect(window.start_bridge)
-        self.stop = QPushButton(self.t("End session", "Encerrar sessão"))
+        self.stop = QPushButton()
         self.stop.clicked.connect(window.stop_bridge)
         self.status = QLabel()
         self.status.setWordWrap(True)
@@ -102,6 +124,10 @@ class ExternalIntegration(QGroupBox):
         buttons.addWidget(self.remaining)
         form.addRow(buttons)
         form.addRow(self.status)
+        self.tunnel_details = QLabel()
+        self.tunnel_details.setWordWrap(True)
+        self.tunnel_details.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        form.addRow(self.tunnel_details)
 
         self.credentials = QWidget()
         rows = QFormLayout(self.credentials)
@@ -174,9 +200,16 @@ class ExternalIntegration(QGroupBox):
         self.browse.setEnabled(self.binary.isEnabled())
         self.start.setEnabled(not busy and self.window.snapshot is not None)
         self.stop.setEnabled(state in ACTIVE or state is BridgeState.STARTING)
+        self.stop.setText(self.t("Cancel", "Cancelar") if state is BridgeState.STARTING
+                          else self.t("End session", "Encerrar sessão"))
 
     def update_countdown(self):
         status = self.window.bridge_status
+        progress = status.tunnel_progress
+        if status.state is BridgeState.STARTING and progress:
+            elapsed = int(max(0, monotonic() - progress.started))
+            self.remaining.setText(self.t("{} s elapsed", "{} s decorridos").format(elapsed))
+            return
         if status.deadline is None:
             self.remaining.clear()
             return
@@ -191,8 +224,23 @@ class ExternalIntegration(QGroupBox):
 
     def refresh(self):
         status = self.window.bridge_status
-        self.status.setText(self.t(*STATES[status.state]) +
+        label = self.t(*STATES[status.state])
+        progress = status.tunnel_progress
+        if status.state is BridgeState.STARTING and progress:
+            label = (self.t(*TUNNEL_STAGES[progress.stage]) + " " +
+                     self.t("(attempt {} of {})", "(tentativa {} de {})").format(
+                         progress.attempt, progress.total_attempts))
+        self.status.setText(label +
                             (f" · {self.t(*ISSUES[status.issue])}" if status.issue in ISSUES else ""))
+        details = self._diagnostic_line(progress, status.issue) if progress else ""
+        if progress and progress.previous:
+            previous = self._diagnostic_line(progress.previous)
+            if previous:
+                details = "\n".join(filter(None, (
+                    self.t("Previous attempt", "Tentativa anterior") + " · " + previous, details,
+                )))
+        self.tunnel_details.setText(details)
+        self.tunnel_details.setVisible(bool(details))
         active = status.state in ACTIVE
         if not active:
             self.show_token.setChecked(False)
@@ -201,3 +249,22 @@ class ExternalIntegration(QGroupBox):
         self.credentials.setVisible(active)
         self.refresh_controls()
         self.update_countdown()
+
+
+    def _diagnostic_line(self, progress, issue=""):
+        details = []
+        if progress.issue and progress.issue != issue and progress.issue in ISSUES:
+            details.append(self.t(*ISSUES[progress.issue]))
+        if progress.http_status is not None:
+            details.append(f"HTTP {progress.http_status}")
+        for seconds, caption in (
+            (progress.url_at, "URL"), (progress.dns_at, "DNS"),
+            (progress.https_at, "HTTPS"), (progress.ready_at, self.t("Ready", "Disponível")),
+            (progress.total_at, self.t("Total", "Total")),
+        ):
+            if seconds is not None:
+                details.append(f"{caption} {seconds:.1f} s")
+        if progress.ended_at is not None and progress.ready_at is None:
+            details.append(self.t("Attempt ended at {:.1f} s", "Tentativa encerrada em {:.1f} s").format(
+                progress.ended_at))
+        return " · ".join(details)

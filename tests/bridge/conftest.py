@@ -59,3 +59,15 @@ def http(app, headers):
         base_url="http://127.0.0.1",
         headers=headers,
     )
+
+
+@pytest.fixture
+def simulated_readiness(monkeypatch):
+    from virtualdrive.bridge import tunnel
+
+    async def ready(_url, _port, _token, report):
+        report("https")
+        return True
+
+    monkeypatch.setattr(tunnel, "check_tunnel", ready)
+    monkeypatch.setattr(tunnel, "CHECK_INTERVAL", 0.02)

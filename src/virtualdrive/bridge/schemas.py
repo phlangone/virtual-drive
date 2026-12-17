@@ -8,7 +8,7 @@ from .errors import BridgeError
 
 
 Register = Annotated[int, Field(ge=0, le=65535)]
-WRITE_ADDRESSES = frozenset((100, 101, 684, 685))
+WRITE_ADDRESSES = frozenset((100, 101, 133, 134, 684, 685))
 
 
 class RegisterRequest(BaseModel):
